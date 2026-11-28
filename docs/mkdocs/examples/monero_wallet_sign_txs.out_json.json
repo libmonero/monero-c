@@ -1,0 +1,11 @@
+{
+  "signedTxHex": "4d6f6e65726f2073...",
+  "txs": [
+    {
+      "hash": "cfdf98baa26ac0a4...",
+      "key": "1d5188764432daa7...",
+      "fullHex": "0200020200100c02...",
+      "isOutgoing": true
+    }
+  ]
+}

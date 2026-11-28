@@ -1,0 +1,31 @@
+{
+  "currentHeight": 225,
+  "blocks": [
+    {
+      "height": 0,
+      "timestamp": 0,
+      "majorVersion": 1,
+      "minorVersion": 0,
+      "nonce": 10000,
+      "numTxs": 0,
+      "hash": "418015bb9ae982a1...",
+      "prevHash": "0000000000000000...",
+      "minerTx": {
+        "version": 1,
+        "unlockTime": 60,
+        "isMinerTx": true,
+        "relay": true,
+        "isRelayed": true,
+        "isConfirmed": true,
+        "isFailed": false,
+        "outputs": [
+          {
+            "amount": 17592186044415,
+            "stealthPublicKey": "9b2e4c0281c0b02e..."
+          }
+        ],
+        "extra": [1, 119, 103, 170, 252, 222]
+      }
+    }
+  ]
+}

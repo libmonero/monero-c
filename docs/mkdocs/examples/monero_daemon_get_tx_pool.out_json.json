@@ -1,0 +1,59 @@
+{
+  "blocks": [
+    {
+      "txs": [
+        {
+          "version": 2,
+          "fee": 10180200000,
+          "numConfirmations": 0,
+          "unlockTime": 0,
+          "lastRelayedTimestamp": 1795877307,
+          "receivedTimestamp": 1795877307,
+          "size": 2166,
+          "weight": 2166,
+          "maxUsedBlockHeight": 132,
+          "hash": "2ad167d0aa963458...",
+          "fullHex": "0200020200100109...",
+          "maxUsedBlockHash": "98cbadf2bc3a4ac4...",
+          "isMinerTx": false,
+          "relay": true,
+          "isRelayed": true,
+          "isConfirmed": false,
+          "inTxPool": true,
+          "isDoubleSpendSeen": false,
+          "isKeptByBlock": false,
+          "isFailed": false,
+          "inputs": [
+            {
+              "amount": 0,
+              "ringOutputIndices": [1, 9, 1, 8, 13, 6],
+              "keyImage": {
+                "hex": "cd12d01d9cdaaf47..."
+              }
+            },
+            {
+              "amount": 0,
+              "ringOutputIndices": [1, 2, 24, 1, 1, 1],
+              "keyImage": {
+                "hex": "3d38a0124e5aabe9..."
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "amount": 0,
+              "stealthPublicKey": "c4873ca6f273c261...",
+              "mask": "0e229bc8551bb088..."
+            },
+            {
+              "amount": 0,
+              "stealthPublicKey": "d9a1711378128539...",
+              "mask": "87d629d7568fede9..."
+            }
+          ],
+          "extra": [1, 22, 110, 190, 42, 76]
+        }
+      ]
+    }
+  ]
+}

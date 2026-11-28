@@ -1,0 +1,7 @@
+{
+  "isIncoming": false,
+  "accountIndex": 0,
+  "txQuery": {
+    "isConfirmed": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "accountIndex": 0,
+  "index": 0,
+  "balance": 0,
+  "unlockedBalance": 0,
+  "numUnspentOutputs": 0,
+  "numBlocksToUnlock": 0,
+  "address": "48aktonCAfTNWVGN...",
+  "label": "Primary account",
+  "isUsed": false
+}

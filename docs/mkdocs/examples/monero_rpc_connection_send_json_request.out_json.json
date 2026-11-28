@@ -1,0 +1,30 @@
+{
+  "block_header": {
+    "block_size": 85,
+    "block_weight": 85,
+    "cumulative_difficulty": 2,
+    "cumulative_difficulty_top64": 0,
+    "depth": 142,
+    "difficulty": 1,
+    "difficulty_top64": 0,
+    "hash": "d0fe1b1c562e8c5f...",
+    "height": 1,
+    "long_term_weight": 176470,
+    "major_version": 16,
+    "miner_tx_hash": "108ff0e0760a74bb...",
+    "minor_version": 16,
+    "nonce": 0,
+    "num_txes": 0,
+    "orphan_status": false,
+    "pow_hash": "",
+    "prev_hash": "418015bb9ae982a1...",
+    "reward": 35184338534400,
+    "timestamp": 1795877261,
+    "wide_cumulative_difficulty": "0x2",
+    "wide_difficulty": "0x1"
+  },
+  "credits": 0,
+  "status": "OK",
+  "top_hash": "",
+  "untrusted": false
+}

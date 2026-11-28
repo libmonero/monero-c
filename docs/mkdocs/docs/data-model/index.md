@@ -1,6 +1,6 @@
 # Data model
 
-The JSON that the functions of monero_c take and return, field by field. Each object is a model of monero-cpp, written with the names of monero-java.
+The JSON that the functions of monero_c take and return, field by field. The [API reference](../api/index.md) has each function with its examples. Each object is a model of monero-cpp, written with the names of monero-java.
 
 | Page | Objects |
 | --- | --- |

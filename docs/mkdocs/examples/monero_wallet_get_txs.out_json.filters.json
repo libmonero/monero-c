@@ -1,0 +1,68 @@
+{
+  "blocks": [
+    {
+      "height": 132,
+      "timestamp": 1795877305,
+      "txs": [
+        {
+          "fee": 3423600000,
+          "numConfirmations": 12,
+          "unlockTime": 0,
+          "hash": "294d96696fc38f5d...",
+          "isMinerTx": false,
+          "relay": true,
+          "isRelayed": true,
+          "isConfirmed": true,
+          "inTxPool": false,
+          "isLocked": false,
+          "isDoubleSpendSeen": false,
+          "isFailed": false,
+          "outputs": [
+            {
+              "amount": 70359487062065,
+              "index": 133,
+              "stealthPublicKey": "56d4958a7be1af1a...",
+              "keyImage": {
+                "hex": "411473124a18709a..."
+              },
+              "accountIndex": 0,
+              "subaddressIndex": 0,
+              "isSpent": false,
+              "isFrozen": false
+            },
+            {
+              "amount": 2000000,
+              "index": 132,
+              "stealthPublicKey": "fc3f24c7a2c2d57e...",
+              "keyImage": {
+                "hex": "ae84a92be815e1ee..."
+              },
+              "accountIndex": 0,
+              "subaddressIndex": 1,
+              "isSpent": false,
+              "isFrozen": false
+            }
+          ],
+          "isIncoming": false,
+          "isOutgoing": true,
+          "outgoingTransfer": {
+            "amount": 1002000000,
+            "accountIndex": 0,
+            "subaddressIndices": [0],
+            "addresses": ["48aktonCAfTNWVGN..."],
+            "destinations": [
+              {
+                "amount": 1000000000,
+                "address": "43S9W4YwYRSVf6Bt..."
+              },
+              {
+                "amount": 2000000,
+                "address": "8B6oBU6tfPEa5TSz..."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
