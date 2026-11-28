@@ -18,6 +18,7 @@
 
 A C ABI for creating Monero applications using RPC and FFI bindings to [monero v0.18.5.4 'Fluorine Fermi'](https://github.com/monero-project/monero/tree/v0.18.5.4).
 
+<!-- --8<-- [start:features] -->
 * Supports wallet and daemon RPC clients.
 * Supports client-side wallets using native bindings.
 * Supports multisig, view-only, and offline wallets.
@@ -26,6 +27,7 @@ A C ABI for creating Monero applications using RPC and FFI bindings to [monero v
 * Query wallet transactions, transfers, and outputs by their properties.
 * Fetch and process binary data from the daemon (e.g. raw blocks).
 * Receive notifications when blocks are added to the chain or when wallets sync, send, or receive.
+<!-- --8<-- [end:features] -->
 
 ## Architecture
 
@@ -36,6 +38,7 @@ A C ABI for creating Monero applications using RPC and FFI bindings to [monero v
 
 ## Sample code
 
+<!-- --8<-- [start:sample] -->
 ```c
 #include <stdio.h>
 #include "monero_c.h"
@@ -116,6 +119,7 @@ monero_daemon_free(daemon);
 ```
 
 Every call that can fail returns `MONERO_OK` or `MONERO_ERROR`, `monero_last_error()` gives the message, `monero_last_error_code()` the kind of the failure and `monero_last_error_rpc_code()` the code of an RPC error. The sample leaves the checks out. The structs of callbacks start with `struct_size`, which is the `sizeof` of the struct as the program was built with it: a later version can add callbacks at the end, and a program built with this header keeps working.
+<!-- --8<-- [end:sample] -->
 
 ## Documentation
 
@@ -134,6 +138,7 @@ Every call that can fail returns `MONERO_OK` or `MONERO_ERROR`, `monero_last_err
 
 ## Building monero-c from source
 
+<!-- --8<-- [start:build] -->
 ### Linux and macOS
 
 1. Clone the project repository:
@@ -182,7 +187,9 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    cd monero-c
    ./bin/build_libmonero_c.sh -DBUILD_TESTS=ON
    ```
+<!-- --8<-- [end:build] -->
 
+<!-- --8<-- [start:linking-and-tests] -->
 ## Linking the static library
 
 The build makes the shared library (`libmonero_c.so`, `libmonero_c.dylib` or `libmonero_c.dll`) and the static library `libmonero_c.a`. A CMake project that links the target `monero_c-static` gets the include path, the `MONERO_C_STATIC` define and the libraries of the closure. A program that links the archive some other way defines `MONERO_C_STATIC` before it includes the headers: on Windows they declare the functions as imported from a DLL otherwise, and the link fails with undefined `__imp_` symbols. The archive holds the objects of the DLL, so a program that links it on Windows also exports the functions. `monero_c_static_unit_tests` links the archive and calls the library, on every platform.
@@ -210,6 +217,7 @@ Some of the unit tests look for crashes and leaks instead of checking a feature,
 - `monero_c_arguments_unit_tests` calls every exported function with a NULL in each pointer, one at a time, and then once with plausible arguments, once with the largest numbers and once with long texts, on a full wallet, a keys wallet, a closed wallet, an RPC wallet, a daemon and a connection. It checks that the NULL of a required pointer is refused with `<name> must not be null` and that a failed call resets its outputs. Its list of functions, `tests/c/unit/monero_c_arguments_table.h`, comes from the headers: `python3 tests/c/generator/generate_argument_tests.py` writes it, and CI fails when it is out of date, so a new function can't miss the test.
 - `monero_c_fuzz_unit_tests` gives each function that reads JSON, hex or binary a few hundred mutations of a valid input: a number at the edge of its type, a value of the wrong type, text that stops in the middle, a size that is too large. The generator has a fixed seed, so a failure happens again. `MONERO_C_FUZZ_SEED` and `MONERO_C_FUZZ_ITERATIONS` change the run, and `MONERO_C_FUZZ_VERBOSE` prints each input before its call, so the last line is the input of a crash.
 - `monero_c_threads_unit_tests` calls the functions from several threads, with wallets of their own and with the connection and the daemon that the headers say can be shared.
+<!-- --8<-- [end:linking-and-tests] -->
 
 ## Related projects
 
