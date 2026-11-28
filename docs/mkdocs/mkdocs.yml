@@ -27,6 +27,18 @@ nav:
   - Thread Safety: 'guides/thread-safety.md'
   - Limits, TLS and Proxy: 'guides/networking.md'
   - JSON Shapes: 'guides/json-shapes.md'
+- Data Model:
+  - 'data-model/index.md'
+  - Connection: 'data-model/connection.md'
+  - Daemon:
+    - Blocks and Chain: 'data-model/daemon-blocks.md'
+    - Transactions and Outputs: 'data-model/daemon-transactions.md'
+    - Node and Network: 'data-model/daemon-network.md'
+  - Wallet:
+    - Configs and Queries: 'data-model/wallet-inputs.md'
+    - Accounts and Addresses: 'data-model/wallet-accounts.md'
+    - Transactions: 'data-model/wallet-transactions.md'
+    - Results: 'data-model/wallet-results.md'
 # the pages that the workflow puts next to the site, and the file of the repository
 - C API (Doxygen): 'https://libmonero.github.io/monero-c/doxygen/'
 - Coverage: 'https://libmonero.github.io/monero-c/coverage/'
@@ -111,7 +123,7 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - pymdownx.superfences
   - pymdownx.snippets:           # insert content from other files
-      # the root of the repository: the pages include README.md and the files of docs/
+      # the root of the repository: the pages include the examples, README.md and the files of docs/
       base_path: [!relative $config_dir/../..]
       # a file or a section that is not there fails the build
       check_paths: true
@@ -130,6 +142,7 @@ watch:
   - ../networking.md
   - ../json-shapes.md
   - ../../README.md
+  - examples
 
 plugins:
   - search

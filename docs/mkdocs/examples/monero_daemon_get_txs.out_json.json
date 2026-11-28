@@ -1,0 +1,107 @@
+{
+  "blocks": [
+    {
+      "height": 132,
+      "timestamp": 1795877305,
+      "txs": [
+        {
+          "version": 2,
+          "fee": 3423600000,
+          "numConfirmations": 12,
+          "unlockTime": 0,
+          "hash": "294d96696fc38f5d...",
+          "fullHex": "0200020200100001...",
+          "prunableHash": "79f2af5cb24ba69d...",
+          "isMinerTx": false,
+          "relay": true,
+          "isRelayed": true,
+          "isConfirmed": true,
+          "inTxPool": false,
+          "isDoubleSpendSeen": false,
+          "isFailed": false,
+          "inputs": [
+            {
+              "amount": 0,
+              "ringOutputIndices": [0, 1, 9, 4, 8, 3],
+              "keyImage": {
+                "hex": "b71f7d0e419f17ff..."
+              }
+            },
+            {
+              "amount": 0,
+              "ringOutputIndices": [1, 6, 3, 2, 9, 9],
+              "keyImage": {
+                "hex": "9f954f62a856a861..."
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "amount": 0,
+              "index": 132,
+              "stealthPublicKey": "fc3f24c7a2c2d57e...",
+              "mask": "9ea0f95359ac9dd9..."
+            },
+            {
+              "amount": 0,
+              "index": 133,
+              "stealthPublicKey": "56d4958a7be1af1a...",
+              "mask": "51a8513a3e13f72b..."
+            }
+          ],
+          "outputIndices": [132, 133, 134],
+          "extra": [1, 22, 43, 167, 219, 63]
+        }
+      ]
+    },
+    {
+      "txs": [
+        {
+          "version": 2,
+          "fee": 10180200000,
+          "numConfirmations": 0,
+          "unlockTime": 0,
+          "receivedTimestamp": 1795877307,
+          "hash": "2ad167d0aa963458...",
+          "fullHex": "0200020200100109...",
+          "prunableHash": "7683d41501f952ec...",
+          "isMinerTx": false,
+          "isRelayed": true,
+          "isConfirmed": false,
+          "inTxPool": true,
+          "isDoubleSpendSeen": false,
+          "isFailed": false,
+          "inputs": [
+            {
+              "amount": 0,
+              "ringOutputIndices": [1, 9, 1, 8, 13, 6],
+              "keyImage": {
+                "hex": "cd12d01d9cdaaf47..."
+              }
+            },
+            {
+              "amount": 0,
+              "ringOutputIndices": [1, 2, 24, 1, 1, 1],
+              "keyImage": {
+                "hex": "3d38a0124e5aabe9..."
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "amount": 0,
+              "stealthPublicKey": "c4873ca6f273c261...",
+              "mask": "0e229bc8551bb088..."
+            },
+            {
+              "amount": 0,
+              "stealthPublicKey": "d9a1711378128539...",
+              "mask": "87d629d7568fede9..."
+            }
+          ],
+          "extra": [1, 22, 110, 190, 42, 76]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "txs": [
+    {
+      "isConfirmed": true,
+      "transferQuery": {
+        "isIncoming": false
+      }
+    }
+  ]
+}

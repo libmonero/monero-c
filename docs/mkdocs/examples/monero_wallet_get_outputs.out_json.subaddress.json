@@ -1,0 +1,33 @@
+{
+  "blocks": [
+    {
+      "height": 132,
+      "txs": [
+        {
+          "hash": "294d96696fc38f5d...",
+          "relay": true,
+          "isRelayed": true,
+          "isConfirmed": true,
+          "inTxPool": false,
+          "isLocked": false,
+          "isDoubleSpendSeen": false,
+          "isFailed": false,
+          "outputs": [
+            {
+              "amount": 2000000,
+              "index": 132,
+              "stealthPublicKey": "fc3f24c7a2c2d57e...",
+              "keyImage": {
+                "hex": "ae84a92be815e1ee..."
+              },
+              "accountIndex": 0,
+              "subaddressIndex": 1,
+              "isSpent": false,
+              "isFrozen": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
