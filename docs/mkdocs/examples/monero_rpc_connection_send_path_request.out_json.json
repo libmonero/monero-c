@@ -1,0 +1,23 @@
+{
+  "credits": 0,
+  "status": "OK",
+  "top_hash": "",
+  "txs": [
+    {
+      "as_hex": "0200020200100001...",
+      "as_json": "",
+      "block_height": 132,
+      "block_timestamp": 1795877305,
+      "confirmations": 12,
+      "double_spend_seen": false,
+      "in_pool": false,
+      "output_indices": [132, 133],
+      "prunable_as_hex": "",
+      "prunable_hash": "79f2af5cb24ba69d...",
+      "pruned_as_hex": "",
+      "tx_hash": "294d96696fc38f5d..."
+    }
+  ],
+  "txs_as_hex": ["0200020200100001..."],
+  "untrusted": false
+}

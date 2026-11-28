@@ -1,0 +1,26 @@
+{
+  "subaddresses": [
+    {
+      "accountIndex": 0,
+      "index": 0,
+      "balance": 5030667928649034,
+      "unlockedBalance": 2884883041843461,
+      "numUnspentOutputs": 140,
+      "numBlocksToUnlock": 59,
+      "address": "48aktonCAfTNWVGN...",
+      "label": "Primary account",
+      "isUsed": true
+    },
+    {
+      "accountIndex": 0,
+      "index": 1,
+      "balance": 2000000,
+      "unlockedBalance": 2000000,
+      "numUnspentOutputs": 1,
+      "numBlocksToUnlock": 0,
+      "address": "8B6oBU6tfPEa5TSz...",
+      "label": "shop",
+      "isUsed": true
+    }
+  ]
+}

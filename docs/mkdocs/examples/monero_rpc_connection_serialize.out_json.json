@@ -1,0 +1,8 @@
+{
+  "uri": "http://127.0.0.1:18081",
+  "username": "user",
+  "password": "your password",
+  "priority": 1,
+  "timeoutMs": 20000,
+  "sslVerify": true
+}

@@ -27,6 +27,24 @@ nav:
   - Thread Safety: 'guides/thread-safety.md'
   - Limits, TLS and Proxy: 'guides/networking.md'
   - JSON Shapes: 'guides/json-shapes.md'
+- API Reference:
+  - 'api/index.md'
+  - Connection: 'api/connection.md'
+  - Daemon:
+    - Node: 'api/daemon/node.md'
+    - Network: 'api/daemon/network.md'
+    - Blocks: 'api/daemon/blocks.md'
+    - Transactions: 'api/daemon/transactions.md'
+    - Mining: 'api/daemon/mining.md'
+  - Wallet:
+    - Creation and Sync: 'api/wallet/general.md'
+    - Accounts and Addresses: 'api/wallet/accounts.md'
+    - Transactions and Outputs: 'api/wallet/transactions.md'
+    - Sending: 'api/wallet/sending.md'
+    - Keys and Proofs: 'api/wallet/proofs.md'
+    - Multisig: 'api/wallet/multisig.md'
+    - RPC Server: 'api/wallet/rpc.md'
+  - Utilities: 'api/utils.md'
 - Data Model:
   - 'data-model/index.md'
   - Connection: 'data-model/connection.md'
@@ -131,10 +149,11 @@ markdown_extensions:
       alternate_style: true
 
 hooks:
-  # the documents of docs/, which the guides include
+  # the functions of the API pages, from the headers and the examples
   - hooks.py
 
 watch:
+  - ../../src
   - ../wallets.md
   - ../results.md
   - ../memory-ownership.md

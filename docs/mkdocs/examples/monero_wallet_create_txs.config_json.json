@@ -1,0 +1,12 @@
+{
+  "accountIndex": 0,
+  "destinations": [
+    {
+      "address": "43S9W4YwYRSVf6Bt...",
+      "amount": 5000000
+    }
+  ],
+  "priority": 2,
+  "canSplit": true,
+  "relay": true
+}

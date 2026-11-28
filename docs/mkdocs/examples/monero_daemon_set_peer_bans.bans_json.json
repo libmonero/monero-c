@@ -1,0 +1,12 @@
+[
+  {
+    "host": "10.1.2.4",
+    "isBanned": true,
+    "seconds": 3600
+  },
+  {
+    "host": "10.1.2.5",
+    "isBanned": true,
+    "seconds": 600
+  }
+]

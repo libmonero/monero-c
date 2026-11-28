@@ -1,0 +1,10 @@
+{
+  "destinations": [
+    {
+      "address": "48aktonCAfTNWVGN...",
+      "amount": 250000000000
+    }
+  ],
+  "recipientName": "Shop",
+  "note": "order 42"
+}

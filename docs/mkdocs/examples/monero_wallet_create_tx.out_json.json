@@ -1,0 +1,51 @@
+{
+  "txs": [
+    {
+      "fee": 3423600000,
+      "ringSize": 16,
+      "numConfirmations": 0,
+      "unlockTime": 0,
+      "lastRelayedTimestamp": 1795877305,
+      "weight": 2853,
+      "hash": "294d96696fc38f5d...",
+      "key": "8c335803f3867e4d...",
+      "fullHex": "0200020200100001...",
+      "metadata": "011673657269616c...",
+      "isMinerTx": false,
+      "relay": true,
+      "isRelayed": true,
+      "isConfirmed": false,
+      "inTxPool": true,
+      "isLocked": true,
+      "isDoubleSpendSeen": false,
+      "isFailed": false,
+      "inputs": [
+        {
+          "keyImage": {
+            "hex": "b71f7d0e419f17ff..."
+          }
+        },
+        {
+          "keyImage": {
+            "hex": "9f954f62a856a861..."
+          }
+        }
+      ],
+      "isOutgoing": true,
+      "outgoingTransfer": {
+        "amount": 1002000000,
+        "accountIndex": 0,
+        "destinations": [
+          {
+            "amount": 1000000000,
+            "address": "43S9W4YwYRSVf6Bt..."
+          },
+          {
+            "amount": 2000000,
+            "address": "8B6oBU6tfPEa5TSz..."
+          }
+        ]
+      }
+    }
+  ]
+}

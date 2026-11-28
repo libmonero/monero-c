@@ -1,0 +1,35 @@
+{
+  "credits": 0,
+  "height": 1,
+  "targetHeight": 0,
+  "nextNeededPruningSeed": 1,
+  "peers": [
+    {
+      "id": "59d9bcee0fe76c6a",
+      "address": "127.0.0.1:56016",
+      "host": "127.0.0.1",
+      "hash": "13528f92dfb54e75ad5982a0c2436220",
+      "state": "normal",
+      "port": 56016,
+      "rpcPort": 0,
+      "pruningSeed": 0,
+      "rpcCreditsPerHash": 0,
+      "avgDownload": 0,
+      "avgUpload": 0,
+      "currentDownload": 0,
+      "currentUpload": 0,
+      "height": 1,
+      "liveTime": 1,
+      "numReceives": 338,
+      "numSends": 405,
+      "receiveIdleTime": 1,
+      "sendIdleTime": 1,
+      "numSupportFlags": 1,
+      "addressType": 1,
+      "isOnline": true,
+      "isIncoming": true,
+      "isLocalIp": false,
+      "isLocalHost": true
+    }
+  ]
+}

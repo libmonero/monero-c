@@ -1,0 +1,13 @@
+{
+  "blockTemplateBlob": "101082d4abd806be...",
+  "blockHashingBlob": "101082d4abd806be...",
+  "prevHash": "be846c31d5bb0ed0...",
+  "seedHash": "418015bb9ae982a1...",
+  "nextSeedHash": "",
+  "difficultyLow": 1,
+  "difficultyHigh": 0,
+  "expectedReward": 35169309359673,
+  "height": 225,
+  "reservedOffset": 128,
+  "seedHeight": 0
+}

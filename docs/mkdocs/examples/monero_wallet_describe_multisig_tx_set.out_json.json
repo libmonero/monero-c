@@ -1,0 +1,39 @@
+{
+  "txs": [
+    {
+      "fee": 2599200000,
+      "ringSize": 16,
+      "numConfirmations": 0,
+      "unlockTime": 0,
+      "weight": 2166,
+      "isConfirmed": false,
+      "inputs": [
+        {
+          "amount": 35192721075466,
+          "index": 146,
+          "stealthPublicKey": "d06dab23a9ddabfc..."
+        },
+        {
+          "amount": 35173401489809,
+          "index": 174,
+          "stealthPublicKey": "3a8ca7f4522c1f54..."
+        }
+      ],
+      "inputSum": 70366122565275,
+      "outputSum": 70363523365275,
+      "changeAmount": 70363515365275,
+      "numDummyOutputs": 0,
+      "changeAddress": "48p7fuTTwcMcneiG...",
+      "extraHex": "01280fb1752ada5e...",
+      "isOutgoing": true,
+      "outgoingTransfer": {
+        "destinations": [
+          {
+            "amount": 8000000,
+            "address": "43S9W4YwYRSVf6Bt..."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "credits": 0,
+  "earliestHeight": 1,
+  "state": 0,
+  "threshold": 0,
+  "version": 16,
+  "numVotes": 224,
+  "window": 225,
+  "voting": 16,
+  "isEnabled": true
+}

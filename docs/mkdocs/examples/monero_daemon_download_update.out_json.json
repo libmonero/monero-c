@@ -1,0 +1,8 @@
+{
+  "isUpdateAvailable": true,
+  "version": "0.18.5.0",
+  "hash": "5f2b0e7d9c1a4e8b...",
+  "autoUri": "https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.0.tar.bz2",
+  "userUri": "https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.0.tar.bz2",
+  "downloadPath": "/downloads/monero-linux-x64-v0.18.5.0.tar.bz2"
+}
