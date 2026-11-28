@@ -118,6 +118,35 @@
             }
         },
         {
+            // its button of the status bar, which stops it once the docs are served, is of .vscode/extensions/status-bar-buttons
+            "label": "docs: serve",
+            "type": "shell",
+            "command": "./bin/docs.sh serve",
+            "isBackground": true,
+            // the warnings of mkdocs in Problems, again at every build of the site
+            "problemMatcher": {
+                "owner": "mkdocs",
+                "source": "mkdocs",
+                "severity": "warning",
+                "fileLocation": ["relative", "${workspaceFolder}/docs/mkdocs/docs"],
+                "pattern": { "kind": "file", "regexp": "^WARNING\\s+-\\s+Doc file '([^']+\\.md)' (.+)$", "file": 1, "message": 2 },
+                "background": { "activeOnStart": true, "beginsPattern": "Building documentation", "endsPattern": "Documentation built in" }
+            }
+        },
+        {
+            // strict, as in CI
+            "label": "docs: build",
+            "type": "shell",
+            "command": "./bin/docs.sh build",
+            "problemMatcher": {
+                "owner": "mkdocs",
+                "source": "mkdocs",
+                "severity": "warning",
+                "fileLocation": ["relative", "${workspaceFolder}/docs/mkdocs/docs"],
+                "pattern": { "kind": "file", "regexp": "^WARNING\\s+-\\s+Doc file '([^']+\\.md)' (.+)$", "file": 1, "message": 2 }
+            }
+        },
+        {
             // actionlint and zizmor, with the versions of .github/workflows/lint-workflows.yml
             "label": "lint: workflows",
             "type": "shell",

@@ -73,6 +73,14 @@ docs/mkdocs/__pycache__/
 # the packages that bin/docs.sh installs
 .cache/
 
+# the files of VS Code that are shared, not the personal ones
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/extensions/
+
 #Ignore vscode AI rules
 .github/instructions/codacy.instructions.md
 
