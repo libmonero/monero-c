@@ -628,7 +628,7 @@ MONERO_EXPORT monero_result monero_daemon_get_tx_hexes(monero_daemon* daemon, co
 MONERO_EXPORT monero_result monero_daemon_get_miner_tx_sum(monero_daemon* daemon, uint64_t height, uint64_t num_blocks, char** out_json);
 
 /**
- * Get the mining fee estimates per kB.
+ * Get the mining fee estimates per byte of weight.
  *
  * @param daemon is the handle returned by monero_daemon_connect()
  * @param grace_blocks is the number of grace blocks to use for the estimate
