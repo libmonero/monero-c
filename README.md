@@ -97,9 +97,18 @@ monero_utils_free(txs);
 // send funds from RPC wallet to full wallet
 char* address = NULL;
 monero_wallet_get_primary_address(wallet_full, &address);
-char tx_config[256];
+char tx_config[512];
 snprintf(tx_config, sizeof(tx_config),
-         "{\"accountIndex\":0,\"destinations\":[{\"address\":\"%s\",\"amount\":250000000000}],\"relay\":false}", address);
+         "{"
+         "  \"accountIndex\": 0,"
+         "  \"destinations\": ["
+         "    {"
+         "      \"address\": \"%s\","
+         "      \"amount\": 250000000000"
+         "    }"
+         "  ],"
+         "  \"relay\": false"
+         "}", address);
 char* created_tx = NULL;
 monero_wallet_create_tx(wallet_rpc, tx_config, &created_tx);   // "Are you sure you want to send... ?"
 char* tx_hash = NULL;
