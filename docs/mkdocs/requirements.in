@@ -1,0 +1,5 @@
+# the tools that build the documentation site. requirements.txt is made from this file, with the hash of each package:
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in
+mkdocs==1.6.1
+mkdocs-material==9.8.1
+mkdocs-minify-plugin==0.8.0
