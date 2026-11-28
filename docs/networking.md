@@ -25,6 +25,11 @@ monero_wallet_set_daemon_connection(wallet_full, "http://kyaklhqp4yyza4fmtbvs6z4
 
 // monero-wallet-rpc reaches its daemon through the proxy of the connection
 monero_wallet_rpc_set_daemon_connection(wallet_rpc,
-    "{\"uri\":\"http://kyaklhqp4yyza4fmtbvs6z4lrzr5cljxwa7o2d42sfelfhczsmbwzfad.onion:18081\",\"username\":\"superuser\",\"password\":\"abctesting123\",\"proxyUri\":\"127.0.0.1:9050\"}",
+    "{"
+    "  \"uri\": \"http://kyaklhqp4yyza4fmtbvs6z4lrzr5cljxwa7o2d42sfelfhczsmbwzfad.onion:18081\","
+    "  \"username\": \"superuser\","
+    "  \"password\": \"abctesting123\","
+    "  \"proxyUri\": \"127.0.0.1:9050\""
+    "}",
     true, NULL);
 ```
