@@ -1,0 +1,21 @@
+{
+  "height": 132,
+  "timestamp": 1795877305,
+  "size": 2940,
+  "weight": 2940,
+  "longTermWeight": 176470,
+  "depth": 92,
+  "difficultyLow": 1,
+  "difficultyHigh": 0,
+  "cumulativeDifficultyLow": 133,
+  "cumulativeDifficultyHigh": 0,
+  "majorVersion": 16,
+  "minorVersion": 16,
+  "nonce": 0,
+  "minerTxHash": "667ec74935ddee04...",
+  "numTxs": 1,
+  "reward": 35178971971429,
+  "hash": "98cbadf2bc3a4ac4...",
+  "prevHash": "a53b9289ac020cb8...",
+  "orphanStatus": false
+}

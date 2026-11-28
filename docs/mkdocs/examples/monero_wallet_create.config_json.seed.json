@@ -1,0 +1,11 @@
+{
+  "path": "/wallets/fromseed",
+  "password": "your password",
+  "networkType": 3,
+  "server": {
+    "uri": "http://127.0.0.1:18081"
+  },
+  "isTrustedDaemon": true,
+  "seed": "sequence of 25 words ...",
+  "restoreHeight": 100
+}

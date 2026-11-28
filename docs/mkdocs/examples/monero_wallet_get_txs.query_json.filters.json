@@ -1,0 +1,8 @@
+{
+  "isConfirmed": true,
+  "minHeight": 132,
+  "transferQuery": {
+    "isIncoming": false
+  },
+  "includeOutputs": true
+}

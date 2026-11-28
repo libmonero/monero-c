@@ -1,0 +1,14 @@
+{
+  "accountIndex": 0,
+  "destinations": [
+    {
+      "address": "43S9W4YwYRSVf6Bt...",
+      "amount": 1000000000
+    },
+    {
+      "address": "8B6oBU6tfPEa5TSz...",
+      "amount": 2000000
+    }
+  ],
+  "relay": true
+}

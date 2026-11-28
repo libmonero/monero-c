@@ -15,6 +15,7 @@ A C ABI for creating Monero applications using RPC and FFI bindings, on top of [
 | --- | --- |
 | [Getting Started](getting_started/installation.md) | the packages, and how to build from source |
 | [Guides](guides/wallets.md) | what to know about wallets, results, memory and threads |
+| [Data Model](data-model/index.md) | every field of every JSON |
 | [C API (Doxygen)](https://libmonero.github.io/monero-c/doxygen/) | all the functions, types and headers |
 
 ## Architecture
