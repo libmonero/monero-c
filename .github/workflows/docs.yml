@@ -1,7 +1,8 @@
 name: Docs
 
-# Builds the docs after the integration tests of main, and publishes them with the coverage report. A pull request has no docs: this workflow runs with the
-# token of the repository, and actions/checkout refuses to check out the code of a fork in it
+# Builds the docs after the integration tests of main, and publishes them with the coverage report: the MkDocs site of docs/mkdocs, with the Doxygen
+# reference in doxygen/ and the coverage report in coverage/. A pull request doesn't run this workflow, which has the token of the repository, and
+# actions/checkout refuses to check out the code of a fork in it. docs-check.yml builds the site of a pull request
 on:
   workflow_run:
     workflows:
@@ -28,20 +29,33 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install MkDocs
+        run: pip install --require-hashes -r docs/mkdocs/requirements.txt
+
       - name: Install Doxygen
         run: |
           sudo apt-get update
           sudo apt-get install -y doxygen graphviz
 
-      - name: Build docs
+      # strict, so that a link that does not resolve, or a function with JSON that no page has, fails the build
+      - name: Build the site
+        run: make docs
+
+      - name: Build the C API reference
         run: doxygen Doxyfile
 
-      # the README is the main page and refers to these files, which Doxygen does not copy
-      - name: Copy the files that the README refers to
+      # the README is the main page of Doxygen and refers to these files, which Doxygen does not copy
+      - name: Add the C API reference to the site
         run: |
           mkdir -p docs/html/docs
           cp docs/architecture.png docs/monero-spec.pdf docs/html/docs/
           cp donate.png docs/html/
+          cp -r docs/html docs/mkdocs/site/doxygen
 
       - name: Download coverage report
         id: coverage
@@ -56,13 +70,13 @@ jobs:
       - name: Add coverage report to the docs
         if: steps.coverage.outcome == 'success'
         run: |
-          mkdir -p docs/html/coverage
-          cp -r coverage-reports/coverage_html/. docs/html/coverage/
+          mkdir -p docs/mkdocs/site/coverage
+          cp -r coverage-reports/coverage_html/. docs/mkdocs/site/coverage/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: docs/html
+          path: docs/mkdocs/site
 
   deploy:
     needs: build
