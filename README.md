@@ -219,6 +219,20 @@ Some of the unit tests look for crashes and leaks instead of checking a feature,
 - `monero_c_threads_unit_tests` calls the functions from several threads, with wallets of their own and with the connection and the daemon that the headers say can be shared.
 <!-- --8<-- [end:linking-and-tests] -->
 
+<!-- --8<-- [start:docs] -->
+## Building the docs
+
+The documentation site is in [docs/mkdocs](https://github.com/libmonero/monero-c/tree/main/docs/mkdocs) and needs python3 with pip, and no build of the library:
+
+```
+./bin/docs.sh serve
+```
+
+It serves the site at `http://127.0.0.1:8000/monero-c/` and rebuilds it at every change. `./bin/docs.sh build` builds it strict, as in CI.
+
+In VS Code, the button **Build Docs** of the status bar does the same, and **Stop Docs** stops the server. It is an extension of the repository, which VS Code does not install on its own: run **Extensions: Show Recommended Extensions** and install it from **Workspace Recommendations**.
+<!-- --8<-- [end:docs] -->
+
 ## Related projects
 
 * [monero-cpp](https://github.com/woodser/monero-cpp)

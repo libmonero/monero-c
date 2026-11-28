@@ -56,6 +56,8 @@ dkms.conf
 build/
 build-*/
 **/bin/
+# not the scripts of the repository
+!/bin/
 **/obj/
 .idea/
 **/.idea/
@@ -68,6 +70,14 @@ docs/html/
 docs/mkdocs/site/
 docs/mkdocs/.cache/
 docs/mkdocs/__pycache__/
+# the packages that bin/docs.sh installs
+.cache/
+
+# the files of VS Code that are shared, not the personal ones
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/extensions/
 
 #Ignore vscode AI rules
 .github/instructions/codacy.instructions.md

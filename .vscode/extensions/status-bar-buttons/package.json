@@ -1,0 +1,12 @@
+{
+    "name": "monero-c-status-bar-buttons",
+    "displayName": "monero-c: status bar buttons",
+    "description": "Button of the status bar that builds and serves the docs",
+    "publisher": "libmonero",
+    "version": "0.0.1",
+    "private": true,
+    "engines": { "vscode": "^1.89.0" },
+    "main": "./extension.js",
+    "activationEvents": ["workspaceContains:docs/mkdocs/mkdocs.yml"],
+    "extensionKind": ["workspace"]
+}
