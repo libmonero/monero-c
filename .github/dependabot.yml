@@ -34,3 +34,13 @@ updates:
       default-days: 7
     commit-message:
       prefix: packaging
+
+  # the packages of the documentation site of docs/mkdocs
+  - package-ecosystem: pip
+    directory: /docs/mkdocs
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: docs

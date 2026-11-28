@@ -1,4 +1,4 @@
-# the documentation site, built with `make docs`
+# the documentation site, built with `make docs` and published by .github/workflows/docs.yml
 site_name: Monero C
 site_description: 'Monero C API Documentation'
 site_author: "Libmonero"
