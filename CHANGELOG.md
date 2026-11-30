@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Breaking changes
+
+* **`monero_wallet_sign_txs()`** takes `expected_commitment` after `unsigned_tx_hex`, the "unsignedCommitment" that `monero_wallet_describe_tx_set()`
+  answered for the same set, and refuses a set that does not match it, so the set that signs is the set that was described. NULL skips the check, and
+  an empty string is refused. It changes the signature of the function: a program built with the headers of 0.4.x has to be rebuilt.
+
 ### Fixed
 
 * A wallet at a path with characters other than ASCII, such as the folder of a user with an accented name, works on Windows. It was written, but
