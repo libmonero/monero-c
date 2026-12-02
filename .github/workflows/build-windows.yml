@@ -99,39 +99,15 @@ jobs:
       - name: Reset ccache statistics
         run: ccache --zero-stats
 
-      # the library links this OpenSSL and not the one of the package above: MSYS2 has no 3.5, the LTS that Linux, Android and macOS have, and its 3.6
-      # is no longer supported. The package stays for unbound, which was built with it, and for the tools that run with it.
-      # The configuration of OpenSSL is read from a directory that only an administrator writes. MSYS2 patches its package to read it from ..\etc\ssl of
-      # the folder of the DLL, which for a program in a folder right under C:\ is C:\etc\ssl, where any user can put an openssl.cnf that makes the
-      # program load a DLL. Nothing is loaded from the disk at run time (no engines and no providers). The prefix is under the one of MSYS2, where the
-      # toolchain file of monero-project looks
-      - name: Install OpenSSL 3.5.10 (static)
+      # the repo of msys2 dropped the packages, so the versions it had are taken from its archive
+      - name: Install ldns v1.9.2 and unbound v1.23.1
         shell: msys2 {0}
         run: |
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
-          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz" | sha256sum -c
-          tar xzf openssl-3.5.10.tar.gz
-          cd openssl-3.5.10
-          prefix="$MINGW_PREFIX/opt/openssl-3.5"
-          # the last two options are the hardening that the package of MSYS2 is built with, and that the gcc of MSYS2 doesn't turn on by itself: without
-          # them the share of C functions of the DLL with a stack protector falls under the minimum of library-checks.yml
-          ./Configure mingw64 --prefix="$prefix" --libdir=lib no-shared no-tests no-docs no-dso no-module -fstack-protector-strong -D_FORTIFY_SOURCE=2
-          # OPENSSLDIR goes to make: the Perl of MSYS2 takes C:/ for the start of a relative path, so --openssldir would put it under the prefix.
-          # Configure writes gcc in the Makefile, so ccache goes in here too
-          directory="C:/Program Files/Common Files/SSL"
-          make -j3 CC="ccache gcc" OPENSSLDIR="$directory"
-          make install_sw OPENSSLDIR="$directory"
-          echo "OPENSSL_ROOT_DIR=$(cygpath -m "$prefix")" >> "$GITHUB_ENV"
-
-      - name: Install ICU 76.1 (pinned)
-
-      # the repo of msys2 dropped the package, so the version it had is taken from its archive
-      - name: Install unbound v1.23.1
-        shell: msys2 {0}
-        run: |
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ldns-1.9.2-2-any.pkg.tar.zst
           wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst
+          echo "6e6aabe10c4a0829be9efde64d15f4fb98f39ffc642a337de07204c8c28f1be6  mingw-w64-x86_64-ldns-1.9.2-2-any.pkg.tar.zst" | sha256sum -c
           echo "8a6849dc17c001de14c5ca7a7cfa1feaba3a80858d48640e5f8a36c9e016e517  mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst" | sha256sum -c
-          pacman -U --noconfirm mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst
+          pacman -U --noconfirm mingw-w64-x86_64-ldns-1.9.2-2-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.23.1-1-any.pkg.tar.zst
 
       - name: Install ICU v76.1
         shell: msys2 {0}
