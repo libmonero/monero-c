@@ -152,7 +152,6 @@ jobs:
             mingw-w64-x86_64-gcc-libs
             mingw-w64-x86_64-ntldd
             mingw-w64-x86_64-openssl
-            mingw-w64-x86_64-libsodium
 
       # unbound is not in the list above: the mingw64 repository dropped it, and the one that the module links comes pinned with
       # OpenSSL 3 here, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project. the packages that run with that
@@ -177,7 +176,9 @@ jobs:
           echo "63607154112393083c902bf0e2b69d252eda5b236a74cdb5e6867f6864f3ce3c  mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst" | sha256sum -c
           wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
           echo "c36c364e3727fb8af881a50655ebbe0b1241879ce792c7543f3f875fc22390c8  mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst" | sha256sum -c
-          pacman -U --noconfirm mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
+          echo "e8d8bc169fa122eccfc3e4252615937a62fa0bd6ca21ed4912bac48d6ed2f870  mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst" | sha256sum -c
+          pacman -U --noconfirm mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
 
       - name: Check runtime dependencies
         run: |
