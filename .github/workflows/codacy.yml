@@ -1,7 +1,8 @@
 name: Codacy Coverage Reporter
 
 on:
-  workflow_run:
+  # no checkout here: the job only downloads the coverage artifact and sends it, and the token of the project is in one step. The artifact is data
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows:
       - Integration tests
     types:

@@ -4,5 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # a version that was published a few days ago is not taken yet, so one that is pulled or found malicious is not proposed
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci

@@ -93,6 +93,7 @@ jobs:
         env:
           NUGET_API_KEY: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: |
+        # GitHub Packages has no trusted publishing: it takes the token of the workflow as the key
+        run: | # zizmor: ignore[use-trusted-publishing]
           dotnet nuget push "Monero.Native.${TAG#v}.nupkg" --api-key "$NUGET_API_KEY" --skip-duplicate \
             --source "https://nuget.pkg.github.com/$GITHUB_REPOSITORY_OWNER/index.json"
