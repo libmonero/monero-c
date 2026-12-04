@@ -24,18 +24,30 @@ concurrency:
 jobs:
   linux:
     name: Linux
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/build-linux.yml
 
   macos:
     name: macOS
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/build-macos.yml
 
   windows:
     name: Windows
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/build-windows.yml
 
   android:
     name: Android
+    permissions:
+      contents: read
+      actions: write
     uses: ./.github/workflows/build-android.yml
 
   library:

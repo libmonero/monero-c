@@ -13,6 +13,10 @@ jobs:
     name: ${{ matrix.cpu }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
+    # actions: write for the replacement of the ccache, which only main saves
+    permissions:
+      contents: read
+      actions: write
     # debian:12 provides a supported build environment. The library needs glibc 2.34, see the unbound step
     container: ${{ matrix.container }}
     env:
@@ -86,7 +90,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /root/.ccache
-          key: ccache-${{ matrix.arch }}-${{ github.run_id }}
+          key: ccache-${{ matrix.arch }}
+          # the entries that were saved with the id of a run, before one entry was kept
           restore-keys: |
             ccache-${{ matrix.arch }}-
 
@@ -366,10 +371,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: ccache --show-stats
 
-      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores
+      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
+      # of the key instead of adding one per run
       - name: Save ccache
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/save-ccache
         with:
           path: /root/.ccache
-          key: ccache-${{ matrix.arch }}-${{ github.run_id }}
+          key: ccache-${{ matrix.arch }}
