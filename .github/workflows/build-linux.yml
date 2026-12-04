@@ -84,7 +84,7 @@ jobs:
             echo "apt failed, a new try in 20 seconds"; sleep 20
           done
           # record versions of the distro libraries that get statically linked into the shipped binary
-          dpkg -s libsodium-dev libprotobuf-dev | grep -E '^(Package|Version)'
+          dpkg -s libsodium-dev libprotobuf-dev | grep -E '^(Package|Version)' | bin/job_summary.sh "apt libraries"
 
       - name: Restore ccache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -369,7 +369,7 @@ jobs:
 
       - name: Show the ccache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats
+        run: ccache --show-stats | bin/job_summary.sh "ccache"
 
       # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
       # of the key instead of adding one per run

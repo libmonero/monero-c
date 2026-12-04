@@ -218,7 +218,7 @@ jobs:
 
       - name: Show the ccache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats
+        run: ccache --show-stats | bin/job_summary.sh "ccache"
 
       # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
       # of the key instead of adding one per run

@@ -123,7 +123,7 @@ jobs:
           echo "5fd77df3e5983ba0d9c689f46151119e0e59b3da6850c5a0ba54068eeae7749c  mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst" | sha256sum -c
           pacman -U --noconfirm mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
           # record versions of the msys2 libraries that get statically linked into the shipped binary
-          pacman -Q | grep mingw-w64 | sort
+          pacman -Q | grep mingw-w64 | sort | bin/job_summary.sh "MSYS2 packages"
 
       # the MINGW64 repository of MSYS2 doesn't have hidapi anymore, so it is built as on Linux, static
       - name: Install hidapi 0.14.0
@@ -213,7 +213,7 @@ jobs:
 
       - name: Show the ccache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats
+        run: ccache --show-stats | bin/job_summary.sh "ccache"
 
       # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
       # of the key instead of adding one per run
