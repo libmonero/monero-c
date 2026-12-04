@@ -1,0 +1,7 @@
+{
+  "isSpent": false,
+  "minAmount": 1000000000,
+  "txQuery": {
+    "isLocked": false
+  }
+}

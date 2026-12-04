@@ -8,7 +8,7 @@
 [![Codacy Badge](https://app.codacy.com/project/badge/Coverage/b86089ef2a1c46769d6931d0057a8f6c)](https://app.codacy.com/gh/libmonero/monero-c/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
 [![License](https://img.shields.io/badge/license-MIT-green?logo=data:image/svg%2Bxml;base64,PHN2ZyBmaWxsPSIjZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij48cGF0aCBkPSJNOC43NS43NVYyaC45ODVjLjMwNCAwIC42MDMuMDguODY3LjIzMWwxLjI5LjczNmMuMDM4LjAyMi4wOC4wMzMuMTI0LjAzM2gyLjIzNGEuNzUuNzUgMCAwIDEgMCAxLjVoLS40MjdsMi4xMTEgNC42OTJhLjc1Ljc1IDAgMCAxLS4xNTQuODM4bC0uNTMtLjUzLjUyOS41MzEtLjAwMS4wMDItLjAwMi4wMDItLjAwNi4wMDYtLjAwNi4wMDUtLjAxLjAxLS4wNDUuMDRjLS4yMS4xNzYtLjQ0MS4zMjctLjY4Ni40NUMxNC41NTYgMTAuNzggMTMuODggMTEgMTMgMTFhNC40OTggNC40OTggMCAwIDEtMi4wMjMtLjQ1NCAzLjU0NCAzLjU0NCAwIDAgMS0uNjg2LS40NWwtLjA0NS0uMDQtLjAxNi0uMDE1LS4wMDYtLjAwNi0uMDA0LS4wMDR2LS4wMDFhLjc1Ljc1IDAgMCAxLS4xNTQtLjgzOEwxMi4xNzggNC41aC0uMTYyYy0uMzA1IDAtLjYwNC0uMDc5LS44NjgtLjIzMWwtMS4yOS0uNzM2YS4yNDUuMjQ1IDAgMCAwLS4xMjQtLjAzM0g4Ljc1VjEzaDIuNWEuNzUuNzUgMCAwIDEgMCAxLjVoLTYuNWEuNzUuNzUgMCAwIDEgMC0xLjVoMi41VjMuNWgtLjk4NGEuMjQ1LjI0NSAwIDAgMC0uMTI0LjAzM2wtMS4yODkuNzM3Yy0uMjY1LjE1LS41NjQuMjMtLjg2OS4yM2gtLjE2MmwyLjExMiA0LjY5MmEuNzUuNzUgMCAwIDEtLjE1NC44MzhsLS41My0uNTMuNTI5LjUzMS0uMDAxLjAwMi0uMDAyLjAwMi0uMDA2LjAwNi0uMDE2LjAxNS0uMDQ1LjA0Yy0uMjEuMTc2LS40NDEuMzI3LS42ODYuNDVDNC41NTYgMTAuNzggMy44OCAxMSAzIDExYTQuNDk4IDQuNDk4IDAgMCAxLTIuMDIzLS40NTQgMy41NDQgMy41NDQgMCAwIDEtLjY4Ni0uNDVsLS4wNDUtLjA0LS4wMTYtLjAxNS0uMDA2LS4wMDYtLjAwNC0uMDA0di0uMDAxYS43NS43NSAwIDAgMS0uMTU0LS44MzhMMi4xNzggNC41SDEuNzVhLjc1Ljc1IDAgMCAxIDAtMS41aDIuMjM0YS4yNDkuMjQ5IDAgMCAwIC4xMjUtLjAzM2wxLjI4OC0uNzM3Yy4yNjUtLjE1LjU2NC0uMjMuODY5LS4yM2guOTg0Vi43NWEuNzUuNzUgMCAwIDEgMS41IDBabTIuOTQ1IDguNDc3Yy4yODUuMTM1LjcxOC4yNzMgMS4zMDUuMjczczEuMDItLjEzOCAxLjMwNS0uMjczTDEzIDYuMzI3Wm0tMTAgMGMuMjg1LjEzNS43MTguMjczIDEuMzA1LjI3M3MxLjAyLS4xMzggMS4zMDUtLjI3M0wzIDYuMzI3WiIvPjwvc3ZnPg%3D%3D)](https://github.com/libmonero/monero-c/blob/main/LICENSE)
 
-[![C ABI](https://img.shields.io/badge/ABI-0.4-blue?logo=c&logoColor=white)](https://libmonero.github.io/monero-c/monero__c_8h.html)
+[![C ABI](https://img.shields.io/badge/ABI-0.4-blue?logo=c&logoColor=white)](https://libmonero.github.io/monero-c/doxygen/monero__c_8h.html)
 [![Docs](https://img.shields.io/badge/docs-latest-blue?logo=readthedocs)](https://libmonero.github.io/monero-c/)
 [![Matrix](https://img.shields.io/badge/matrix-monero--c-blue?logo=matrix)](https://matrix.to/#/#monero-c:monero.social)
 
@@ -18,6 +18,7 @@
 
 A C ABI for creating Monero applications using RPC and FFI bindings to [monero v0.18.5.4 'Fluorine Fermi'](https://github.com/monero-project/monero/tree/v0.18.5.4).
 
+<!-- --8<-- [start:features] -->
 * Supports wallet and daemon RPC clients.
 * Supports client-side wallets using native bindings.
 * Supports multisig, view-only, and offline wallets.
@@ -26,6 +27,7 @@ A C ABI for creating Monero applications using RPC and FFI bindings to [monero v
 * Query wallet transactions, transfers, and outputs by their properties.
 * Fetch and process binary data from the daemon (e.g. raw blocks).
 * Receive notifications when blocks are added to the chain or when wallets sync, send, or receive.
+<!-- --8<-- [end:features] -->
 
 ## Architecture
 
@@ -36,6 +38,7 @@ A C ABI for creating Monero applications using RPC and FFI bindings to [monero v
 
 ## Sample code
 
+<!-- --8<-- [start:sample] -->
 ```c
 #include <stdio.h>
 #include "monero_c.h"
@@ -94,9 +97,18 @@ monero_utils_free(txs);
 // send funds from RPC wallet to full wallet
 char* address = NULL;
 monero_wallet_get_primary_address(wallet_full, &address);
-char tx_config[256];
+char tx_config[512];
 snprintf(tx_config, sizeof(tx_config),
-         "{\"accountIndex\":0,\"destinations\":[{\"address\":\"%s\",\"amount\":250000000000}],\"relay\":false}", address);
+         "{"
+         "  \"accountIndex\": 0,"
+         "  \"destinations\": ["
+         "    {"
+         "      \"address\": \"%s\","
+         "      \"amount\": 250000000000"
+         "    }"
+         "  ],"
+         "  \"relay\": false"
+         "}", address);
 char* created_tx = NULL;
 monero_wallet_create_tx(wallet_rpc, tx_config, &created_tx);   // "Are you sure you want to send... ?"
 char* tx_hash = NULL;
@@ -116,15 +128,18 @@ monero_daemon_free(daemon);
 ```
 
 Every call that can fail returns `MONERO_OK` or `MONERO_ERROR`, `monero_last_error()` gives the message, `monero_last_error_code()` the kind of the failure and `monero_last_error_rpc_code()` the code of an RPC error. The sample leaves the checks out. The structs of callbacks start with `struct_size`, which is the `sizeof` of the struct as the program was built with it: a later version can add callbacks at the end, and a program built with this header keeps working.
+<!-- --8<-- [end:sample] -->
 
 ## Documentation
 
-* [API documentation](https://libmonero.github.io/monero-c/)
+* [API documentation](https://libmonero.github.io/monero-c/), with the JSON of every parameter and result
+* [C API reference (Doxygen)](https://libmonero.github.io/monero-c/doxygen/)
 * [API and model overview with visual diagrams](https://github.com/libmonero/monero-c/blob/main/docs/monero-spec.pdf)
 * [Coverage report](https://libmonero.github.io/monero-c/coverage/)
 * [Security policy and release provenance](https://github.com/libmonero/monero-c/blob/main/SECURITY.md)
 * [Memory ownership](https://github.com/libmonero/monero-c/blob/main/docs/memory-ownership.md)
 * [Thread safety](https://github.com/libmonero/monero-c/blob/main/docs/thread-safety.md)
+* [Data model](https://libmonero.github.io/monero-c/data-model/), the fields of the JSON that the functions take and return
 * [Results with context](https://github.com/libmonero/monero-c/blob/main/docs/results.md) and [JSON shapes](https://github.com/libmonero/monero-c/blob/main/docs/json-shapes.md)
 * [Limits, TLS and proxy (Tor)](https://github.com/libmonero/monero-c/blob/main/docs/networking.md)
 * [Wallets](https://github.com/libmonero/monero-c/blob/main/docs/wallets.md)
@@ -134,6 +149,7 @@ Every call that can fail returns `MONERO_OK` or `MONERO_ERROR`, `monero_last_err
 
 ## Building monero-c from source
 
+<!-- --8<-- [start:build] -->
 ### Linux and macOS
 
 1. Clone the project repository:
@@ -182,7 +198,9 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    cd monero-c
    ./bin/build_libmonero_c.sh -DBUILD_TESTS=ON
    ```
+<!-- --8<-- [end:build] -->
 
+<!-- --8<-- [start:linking-and-tests] -->
 ## Linking the static library
 
 The build makes the shared library (`libmonero_c.so`, `libmonero_c.dylib` or `libmonero_c.dll`) and the static library `libmonero_c.a`. A CMake project that links the target `monero_c-static` gets the include path, the `MONERO_C_STATIC` define and the libraries of the closure. A program that links the archive some other way defines `MONERO_C_STATIC` before it includes the headers: on Windows they declare the functions as imported from a DLL otherwise, and the link fails with undefined `__imp_` symbols. The archive holds the objects of the DLL, so a program that links it on Windows also exports the functions. `monero_c_static_unit_tests` links the archive and calls the library, on every platform.
@@ -210,6 +228,21 @@ Some of the unit tests look for crashes and leaks instead of checking a feature,
 - `monero_c_arguments_unit_tests` calls every exported function with a NULL in each pointer, one at a time, and then once with plausible arguments, once with the largest numbers and once with long texts, on a full wallet, a keys wallet, a closed wallet, an RPC wallet, a daemon and a connection. It checks that the NULL of a required pointer is refused with `<name> must not be null` and that a failed call resets its outputs. Its list of functions, `tests/c/unit/monero_c_arguments_table.h`, comes from the headers: `python3 tests/c/generator/generate_argument_tests.py` writes it, and CI fails when it is out of date, so a new function can't miss the test.
 - `monero_c_fuzz_unit_tests` gives each function that reads JSON, hex or binary a few hundred mutations of a valid input: a number at the edge of its type, a value of the wrong type, text that stops in the middle, a size that is too large. The generator has a fixed seed, so a failure happens again. `MONERO_C_FUZZ_SEED` and `MONERO_C_FUZZ_ITERATIONS` change the run, and `MONERO_C_FUZZ_VERBOSE` prints each input before its call, so the last line is the input of a crash.
 - `monero_c_threads_unit_tests` calls the functions from several threads, with wallets of their own and with the connection and the daemon that the headers say can be shared.
+<!-- --8<-- [end:linking-and-tests] -->
+
+<!-- --8<-- [start:docs] -->
+## Building the docs
+
+The documentation site is in [docs/mkdocs](https://github.com/libmonero/monero-c/tree/main/docs/mkdocs) and needs python3 with pip, and no build of the library:
+
+```
+./bin/docs.sh serve
+```
+
+It serves the site at `http://127.0.0.1:8000/monero-c/` and rebuilds it at every change. `./bin/docs.sh build` builds it strict, as in CI.
+
+In VS Code, the button **Build Docs** of the status bar does the same, and **Stop Docs** stops the server. It is an extension of the repository, which VS Code does not install on its own: run **Extensions: Show Recommended Extensions** and install it from **Workspace Recommendations**.
+<!-- --8<-- [end:docs] -->
 
 ## Related projects
 

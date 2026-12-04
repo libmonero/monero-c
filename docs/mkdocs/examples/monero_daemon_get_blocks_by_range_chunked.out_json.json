@@ -1,0 +1,73 @@
+[
+  {
+    "height": 132,
+    "timestamp": 1795877305,
+    "majorVersion": 16,
+    "minorVersion": 16,
+    "nonce": 0,
+    "numTxs": 1,
+    "hash": "98cbadf2bc3a4ac4...",
+    "prevHash": "a53b9289ac020cb8...",
+    "txs": [
+      {
+        "version": 2,
+        "fee": 3423600000,
+        "unlockTime": 0,
+        "hash": "294d96696fc38f5d...",
+        "isMinerTx": false,
+        "relay": true,
+        "isRelayed": true,
+        "isConfirmed": true,
+        "inTxPool": false,
+        "isDoubleSpendSeen": false,
+        "isFailed": false,
+        "inputs": [
+          {
+            "amount": 0,
+            "ringOutputIndices": [0, 1, 9, 4, 8, 3],
+            "keyImage": {
+              "hex": "b71f7d0e419f17ff..."
+            }
+          },
+          {
+            "amount": 0,
+            "ringOutputIndices": [1, 6, 3, 2, 9, 9],
+            "keyImage": {
+              "hex": "9f954f62a856a861..."
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "amount": 0,
+            "stealthPublicKey": "fc3f24c7a2c2d57e...",
+            "mask": "9ea0f95359ac9dd9..."
+          },
+          {
+            "amount": 0,
+            "stealthPublicKey": "56d4958a7be1af1a...",
+            "mask": "51a8513a3e13f72b..."
+          }
+        ],
+        "extra": [1, 22, 43, 167, 219, 63]
+      }
+    ],
+    "txHashes": ["294d96696fc38f5d..."],
+    "minerTx": {
+      "version": 2,
+      "unlockTime": 192,
+      "isMinerTx": true,
+      "relay": true,
+      "isRelayed": true,
+      "isConfirmed": true,
+      "isFailed": false,
+      "outputs": [
+        {
+          "amount": 35178971971429,
+          "stealthPublicKey": "0c728ace9f5ffad5..."
+        }
+      ],
+      "extra": [1, 252, 46, 43, 59, 190]
+    }
+  }
+]

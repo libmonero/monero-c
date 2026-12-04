@@ -1,0 +1,23 @@
+{
+  "prevHash": "39bc472fc403b28d...",
+  "seedHash": "418015bb9ae982a1...",
+  "difficulty": "0x1",
+  "majorVersion": 16,
+  "height": 144,
+  "medianWeight": 300000,
+  "alreadyGeneratedCoins": 5048271301893449,
+  "txPoolBacklog": [
+    {
+      "fee": 10180200000,
+      "numConfirmations": 0,
+      "weight": 2166,
+      "hash": "2ad167d0aa963458...",
+      "isMinerTx": false,
+      "relay": true,
+      "isRelayed": true,
+      "isConfirmed": false,
+      "inTxPool": true,
+      "isFailed": false
+    }
+  ]
+}

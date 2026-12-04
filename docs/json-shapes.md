@@ -34,12 +34,46 @@ The C# model `MoneroWalletData` in monero-csharp already has `blocks`, so a bind
 `monero_wallet_get_txs()`, `monero_wallet_get_transfers()` and `monero_wallet_get_outputs()` return `{"blocks":[...]}`, for the full wallet and the RPC wallet alike. They returned a list of txs, of transfers and of outputs.
 
 ```json
-{"blocks":[
-  {"height":2,"timestamp":1791675257,
-   "txs":[{"hash":"62ded941...","fee":0,"numConfirmations":99,"unlockTime":62,"isMinerTx":true,"isConfirmed":true,"isLocked":false,
-           "incomingTransfers":[{"amount":35184271425600,"accountIndex":0,"subaddressIndex":0,"address":"47cPmb4b..."}]}]},
-  {"txs":[{"hash":"ffa2a44c...","inTxPool":true,"isConfirmed":false,"outgoingTransfer":{"amount":1000000000,"accountIndex":0}}]}
-]}
+{
+  "blocks": [
+    {
+      "height": 2,
+      "timestamp": 1791675257,
+      "txs": [
+        {
+          "hash": "62ded941...",
+          "fee": 0,
+          "numConfirmations": 99,
+          "unlockTime": 62,
+          "isMinerTx": true,
+          "isConfirmed": true,
+          "isLocked": false,
+          "incomingTransfers": [
+            {
+              "amount": 35184271425600,
+              "accountIndex": 0,
+              "subaddressIndex": 0,
+              "address": "47cPmb4b..."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "txs": [
+        {
+          "hash": "ffa2a44c...",
+          "inTxPool": true,
+          "isConfirmed": false,
+          "outgoingTransfer": {
+            "amount": 1000000000,
+            "accountIndex": 0
+          }
+        }
+      ]
+    }
+  ]
+}
 ```
 
 - `get_txs()` lists the txs of each block, `get_transfers()` the transfers inside their txs (`incomingTransfers`, `outgoingTransfer`), and `get_outputs()` the outputs inside their txs (`outputs`).
@@ -53,8 +87,20 @@ The C# model `MoneroWalletData` in monero-csharp already has `blocks`, so a bind
 The calls that return the txs that the wallet made return their tx set, as the bridge of monero-java does: `monero_wallet_create_tx()`, `monero_wallet_create_txs()`, `monero_wallet_sweep_output()`, `monero_wallet_sweep_dust()`, `monero_wallet_sign_txs()` and `monero_wallet_describe_tx_set()`. The set has its `txs`, and `unsignedTxHex`, `signedTxHex` or `multisigTxHex` when it has them. `monero_wallet_sweep_unlocked()` returns `{"txSets":[...]}`, since it can make several sets. `monero_wallet_sweep_dust()` returns `{}` when there is no dust.
 
 ```json
-{"unsignedTxHex":"4d6f6e65726f20756e7369676e656420747820736574...",
- "txs":[{"hash":"314b9c55...","fee":2599200000,"metadata":"011673657269616c...","outgoingTransfer":{"amount":1000000000,"accountIndex":0}}]}
+{
+  "unsignedTxHex": "4d6f6e65726f20756e7369676e656420747820736574...",
+  "txs": [
+    {
+      "hash": "314b9c55...",
+      "fee": 2599200000,
+      "metadata": "011673657269616c...",
+      "outgoingTransfer": {
+        "amount": 1000000000,
+        "accountIndex": 0
+      }
+    }
+  ]
+}
 ```
 
 - It was `{"txSets":[...]}` for every call, so that a binding had one parser. It is the set itself now, as monero-java, which has the same split: a set for the calls that make one, `txSets` for `sweep_unlocked()`. monero-cpp makes one set for the txs of `create_tx()`, `create_txs()`, `sweep_output()` and `sweep_dust()` (the wallet of a server too), so a call can't lose a set.
@@ -65,20 +111,68 @@ The calls that return the txs that the wallet made return their tx set, as the b
 The queries stay flat for the caller, as they are now, and monero-c builds the block-rooted JSON that `deserialize_from_block()` reads:
 
 - `monero_wallet_get_txs()`: `{"isConfirmed":true,"transferQuery":{...},"outputQuery":{...}}`, as today. The query is wrapped as `{"txs":[query]}` before it is read.
-- `monero_wallet_get_transfers()`: `{"isIncoming":true,"txQuery":{"isConfirmed":true}}`. `txQuery` becomes the tx query and the rest its `transferQuery`: `{"txs":[{"isConfirmed":true,"transferQuery":{"isIncoming":true}}]}`.
+- `monero_wallet_get_transfers()` takes:
+
+    ```json
+    {
+      "isIncoming": true,
+      "txQuery": {
+        "isConfirmed": true
+      }
+    }
+    ```
+
+    `txQuery` becomes the tx query and the rest its `transferQuery`:
+
+    ```json
+    {
+      "txs": [
+        {
+          "isConfirmed": true,
+          "transferQuery": {
+            "isIncoming": true
+          }
+        }
+      ]
+    }
+    ```
+
 - `monero_wallet_get_outputs()`: the same with `outputQuery`.
 
 That makes `txQuery` work for transfers and outputs. The caller doesn't have to build the block-rooted form of monero-java, and what callers send today keeps working.
 
-The block-rooted form of monero-java is read too, for the three calls: a JSON that has `txs` is a query rooted at a block, and the query of its tx is the first element, so `{"txs":[{"isConfirmed":true,"transferQuery":{"isIncoming":true}}]}` is the same query as `{"isIncoming":true,"txQuery":{"isConfirmed":true}}`. It was read as a flat query before, which ignored `txs` and matched everything. A block with no txs matches everything, as in monero-cpp. A block that holds more than one tx query is an error, and the fields of the block itself are not read.
+The block-rooted form of monero-java is read too, for the three calls: a JSON that has `txs` is a query rooted at a block, and the query of its tx is the first element, so the two queries above are the same one. It was read as a flat query before, which ignored `txs` and matched everything. A block with no txs matches everything, as in monero-cpp. A block that holds more than one tx query is an error, and the fields of the block itself are not read.
 
 ### Listeners
 
 `on_output_received` and `on_output_spent` get the output inside its tx and its block, in the shape of `monero_wallet_get_outputs()`. A received output is in the `outputs` of the tx, and a spent one in its `inputs`:
 
 ```json
-{"blocks":[{"height":1,"txs":[{"version":2,"unlockTime":61,"hash":"21717baf...","isMinerTx":true,"isConfirmed":true,"isLocked":true,
-            "outputs":[{"amount":35184338534400,"accountIndex":0,"subaddressIndex":0}],"extra":[1,145,38,...]}]}]}
+{
+  "blocks": [
+    {
+      "height": 1,
+      "txs": [
+        {
+          "version": 2,
+          "unlockTime": 61,
+          "hash": "21717baf...",
+          "isMinerTx": true,
+          "isConfirmed": true,
+          "isLocked": true,
+          "outputs": [
+            {
+              "amount": 35184338534400,
+              "accountIndex": 0,
+              "subaddressIndex": 0
+            }
+          ],
+          "extra": [1, 145, 38]
+        }
+      ]
+    }
+  ]
+}
 ```
 
 A binding then reads it with the parser of the results, and gets the same `MoneroOutputWallet` that the listener of monero-java gets, with its tx and the height. An output of the pool has a block without `height`. monero-cpp builds a tx for each notification, and the JSON has a copy of it with the hash, the version, the unlock time, the extra and the flags, the miner flag among them, and of the output with its amount and its indices. The tx of the notification of an output that unlocks is one of the txs of the wallet, and it has neither the version nor the extra. The copies point to no parent, so there is nothing to release, and the models of monero-cpp stay as they are.

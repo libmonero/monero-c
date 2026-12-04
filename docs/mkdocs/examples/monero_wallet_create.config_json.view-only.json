@@ -1,0 +1,12 @@
+{
+  "path": "/wallets/view",
+  "password": "your password",
+  "networkType": 3,
+  "server": {
+    "uri": "http://127.0.0.1:18081"
+  },
+  "isTrustedDaemon": true,
+  "primaryAddress": "48aktonCAfTNWVGN...",
+  "privateViewKey": "d7a37d2c9df5af22...",
+  "restoreHeight": 0
+}

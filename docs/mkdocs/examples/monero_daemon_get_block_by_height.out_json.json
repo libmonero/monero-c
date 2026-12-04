@@ -1,0 +1,40 @@
+{
+  "height": 132,
+  "timestamp": 1795877305,
+  "size": 2940,
+  "weight": 2940,
+  "longTermWeight": 176470,
+  "depth": 92,
+  "difficultyLow": 1,
+  "difficultyHigh": 0,
+  "cumulativeDifficultyLow": 133,
+  "cumulativeDifficultyHigh": 0,
+  "majorVersion": 16,
+  "minorVersion": 16,
+  "nonce": 0,
+  "minerTxHash": "667ec74935ddee04...",
+  "numTxs": 1,
+  "reward": 35178971971429,
+  "hash": "98cbadf2bc3a4ac4...",
+  "prevHash": "a53b9289ac020cb8...",
+  "orphanStatus": false,
+  "hex": "1010b9d3abd806a5...",
+  "txHashes": ["294d96696fc38f5d..."],
+  "minerTx": {
+    "version": 2,
+    "numConfirmations": 93,
+    "unlockTime": 192,
+    "isMinerTx": true,
+    "relay": true,
+    "isRelayed": true,
+    "isConfirmed": true,
+    "isFailed": false,
+    "outputs": [
+      {
+        "amount": 35178971971429,
+        "stealthPublicKey": "0c728ace9f5ffad5..."
+      }
+    ],
+    "extra": [1, 252, 46, 43, 59, 190]
+  }
+}

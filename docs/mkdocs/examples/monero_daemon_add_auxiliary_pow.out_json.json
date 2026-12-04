@@ -1,0 +1,12 @@
+{
+  "blockTemplateBlob": "101082d4abd806be...",
+  "blockHashingBlob": "101082d4abd806be...",
+  "merkleRoot": "7b35762de164b208...",
+  "merkleTreeDepth": 0,
+  "auxPow": [
+    {
+      "id": "3200b4ea97c3b208...",
+      "hash": "7b35762de164b208..."
+    }
+  ]
+}

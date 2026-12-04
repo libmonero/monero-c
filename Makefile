@@ -5,6 +5,7 @@
 #   make release-test                  with the tests, and runs the unit tests
 #   make coverage                      with gcov, in build-coverage/, then make coverage-report
 #   make sanitizers                    with ASan and UBSan, in build-sanitizers/, and runs the unit tests
+#   make docs                          the documentation site, which needs no build of the library
 #   make JOBS=2 CMAKE_ARGS=-DUSE_DEVICE_TREZOR=OFF release
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
@@ -28,7 +29,7 @@ define build
 	BUILD_DIR=$(1) JOBS=$(JOBS) ./bin/build_libmonero_c.sh $(2) $(CMAKE_ARGS)
 endef
 
-.PHONY: help all release release-test release-static debug debug-test coverage coverage-report sanitizers unit-test integration-test clean
+.PHONY: help all release release-test release-static debug debug-test coverage coverage-report sanitizers unit-test integration-test docs docs-serve clean
 
 help:
 	@grep -E '^[a-z-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-18s %s\n", $$1, $$2}'
@@ -72,6 +73,12 @@ unit-test: ## Run the unit tests of TEST_DIR, build by default
 
 integration-test: ## Run the integration tests of TEST_DIR against a regtest node at DAEMON_URI
 	for test in daemon wallet; do MONERO_C_TEST_DAEMON_URI=$(DAEMON_URI) $(TEST_DIR)/tests/c/integration/monero_c_$${test}_integration_tests || exit 1; done
+
+docs: ## Build the documentation site in docs/mkdocs/site, needs pip install -r docs/mkdocs/requirements.txt
+	cd docs/mkdocs && mkdocs build --strict
+
+docs-serve: ## Serve the documentation site on http://127.0.0.1:8000 and rebuild it on each change
+	cd docs/mkdocs && mkdocs serve
 
 clean: ## Remove the build directories of monero-c, not the ones of monero-project and monero-cpp
 	rm -rf build build-debug build-coverage build-sanitizers

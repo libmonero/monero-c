@@ -1268,6 +1268,7 @@ MONERO_EXPORT monero_result monero_wallet_stop_mining(monero_wallet* wallet);
 
 // ---------------------------- TRANSACTIONS ---------------------------------
 // the JSON of a query or a config has the same fields as the monero-cpp model it describes
+// the fields of each JSON that the wallet takes and returns are in https://libmonero.github.io/monero-c/data-model/
 // NULL as a query means every item
 //
 // monero_wallet_get_txs(), monero_wallet_get_transfers() and monero_wallet_get_outputs() return their results in blocks, as

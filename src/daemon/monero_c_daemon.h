@@ -38,7 +38,8 @@ extern "C" {
 // format unless the parameter says otherwise. A JSON argument can't nest deeper than
 // 64 levels. On error, string, array and handle outputs are set to NULL (counts to 0) and scalar
 // outputs are left unchanged. The thread safety rules are documented on monero_daemon and
-// monero_daemon_listener
+// monero_daemon_listener.
+// The fields of each JSON are in https://libmonero.github.io/monero-c/data-model/
 
 /**
  * Opaque handle to a daemon RPC client. Create it with monero_daemon_connect()
@@ -628,7 +629,7 @@ MONERO_EXPORT monero_result monero_daemon_get_tx_hexes(monero_daemon* daemon, co
 MONERO_EXPORT monero_result monero_daemon_get_miner_tx_sum(monero_daemon* daemon, uint64_t height, uint64_t num_blocks, char** out_json);
 
 /**
- * Get the mining fee estimates per kB.
+ * Get the mining fee estimates per byte of weight.
  *
  * @param daemon is the handle returned by monero_daemon_connect()
  * @param grace_blocks is the number of grace blocks to use for the estimate

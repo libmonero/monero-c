@@ -1,0 +1,174 @@
+# the documentation site, served with bin/docs.sh, built with `make docs` in CI and published by .github/workflows/docs.yml
+site_name: Monero C
+site_description: 'Monero C API Documentation'
+site_author: "Libmonero"
+site_url: 'https://libmonero.github.io/monero-c/'
+site_dir: 'site'
+
+# a link to a page, a file or an anchor that does not exist is a warning, which fails the strict build
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+copyright: '© 2026 Libmonero under <a href="https://opensource.org/licenses/MIT">MIT</a>'
+
+nav:
+- Home: 'index.md'
+- Getting Started:
+  - Installation: 'getting_started/installation.md'
+  - Build from Source: 'getting_started/build.md'
+  - Linking, Tests and Docs: 'getting_started/linking_and_tests.md'
+- Guides:
+  - Wallets: 'guides/wallets.md'
+  - Results with Context: 'guides/results.md'
+  - Memory Ownership: 'guides/memory-ownership.md'
+  - Thread Safety: 'guides/thread-safety.md'
+  - Limits, TLS and Proxy: 'guides/networking.md'
+  - JSON Shapes: 'guides/json-shapes.md'
+- API Reference:
+  - 'api/index.md'
+  - Connection: 'api/connection.md'
+  - Daemon:
+    - Node: 'api/daemon/node.md'
+    - Network: 'api/daemon/network.md'
+    - Blocks: 'api/daemon/blocks.md'
+    - Transactions: 'api/daemon/transactions.md'
+    - Mining: 'api/daemon/mining.md'
+  - Wallet:
+    - Creation and Sync: 'api/wallet/general.md'
+    - Accounts and Addresses: 'api/wallet/accounts.md'
+    - Transactions and Outputs: 'api/wallet/transactions.md'
+    - Sending: 'api/wallet/sending.md'
+    - Keys and Proofs: 'api/wallet/proofs.md'
+    - Multisig: 'api/wallet/multisig.md'
+    - RPC Server: 'api/wallet/rpc.md'
+  - Utilities: 'api/utils.md'
+- Data Model:
+  - 'data-model/index.md'
+  - Connection: 'data-model/connection.md'
+  - Daemon:
+    - Blocks and Chain: 'data-model/daemon-blocks.md'
+    - Transactions and Outputs: 'data-model/daemon-transactions.md'
+    - Node and Network: 'data-model/daemon-network.md'
+  - Wallet:
+    - Configs and Queries: 'data-model/wallet-inputs.md'
+    - Accounts and Addresses: 'data-model/wallet-accounts.md'
+    - Transactions: 'data-model/wallet-transactions.md'
+    - Results: 'data-model/wallet-results.md'
+# the pages that the workflow puts next to the site, and the file of the repository
+- C API (Doxygen): 'https://libmonero.github.io/monero-c/doxygen/'
+- Coverage: 'https://libmonero.github.io/monero-c/coverage/'
+- Changelog: 'https://github.com/libmonero/monero-c/blob/main/CHANGELOG.md'
+
+theme:
+  name: material
+  custom_dir: overrides
+  features:
+    - content.action.edit
+    - content.action.view
+    - content.code.copy
+    - content.tabs.link
+    - content.tooltips
+    - navigation.footer
+    - navigation.indexes
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.share
+    - search.suggest
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      toggle:
+        icon: material/toggle-switch
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      toggle:
+        icon: material/toggle-switch-off
+        name: Switch to system preference
+  font:
+    text: Roboto
+    code: Roboto Mono
+  favicon: images/favicon.ico
+  icon:
+    logo: logo
+  logo: 'images/monero.svg'
+  static_templates:
+    - 404.html
+
+extra_css:
+  - overrides.css
+
+extra_javascript:
+  # the entries of the navigation that leave the site open in a new tab
+  - external_links.js
+
+extra:
+  social:
+    - icon: material/web
+      link: https://docs.getmonero.org
+      name: Clearnet Website
+    - icon: fontawesome/brands/github
+      link: https://github.com/libmonero/monero-c
+      name: GitHub Repository
+
+repo_name: 'libmonero/monero-c'
+repo_url: 'https://github.com/libmonero/monero-c'
+edit_uri: edit/main/docs/mkdocs/docs/
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      use_pygments: true         # build time highlighting, not client side
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.snippets:           # insert content from other files
+      # the root of the repository: the pages include the examples, README.md and the files of docs/
+      base_path: [!relative $config_dir/../..]
+      # a file or a section that is not there fails the build
+      check_paths: true
+  - pymdownx.tabbed:
+      alternate_style: true
+
+hooks:
+  # the functions of the API pages, from the headers and the examples
+  - hooks.py
+
+watch:
+  - ../../src
+  - ../wallets.md
+  - ../results.md
+  - ../memory-ownership.md
+  - ../thread-safety.md
+  - ../networking.md
+  - ../json-shapes.md
+  - ../../README.md
+  - examples
+
+plugins:
+  - search
+  - minify:
+      minify_html: true
+      minify_js: true
+      htmlmin_opts:
+        remove_comments: true
+  # the fonts and the scripts that the pages would load from other servers are served by the site
+  - privacy

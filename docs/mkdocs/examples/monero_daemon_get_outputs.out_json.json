@@ -1,0 +1,27 @@
+{
+  "blocks": [
+    {
+      "height": 132,
+      "txs": [
+        {
+          "hash": "294d96696fc38f5d...",
+          "isLocked": false,
+          "outputs": [
+            {
+              "amount": 0,
+              "index": 132,
+              "stealthPublicKey": "fc3f24c7a2c2d57e...",
+              "mask": "9ea0f95359ac9dd9..."
+            },
+            {
+              "amount": 0,
+              "index": 133,
+              "stealthPublicKey": "56d4958a7be1af1a...",
+              "mask": "51a8513a3e13f72b..."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

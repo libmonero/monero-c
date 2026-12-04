@@ -1,0 +1,46 @@
+{
+  "unsignedTxHex": "4d6f6e65726f2075...",
+  "txs": [
+    {
+      "fee": 2599200000,
+      "ringSize": 16,
+      "numConfirmations": 0,
+      "unlockTime": 0,
+      "weight": 2166,
+      "hash": "5176135d0517cdf1...",
+      "key": "03788221baf7944f...",
+      "fullHex": "0200020200100210...",
+      "metadata": "011673657269616c...",
+      "isMinerTx": false,
+      "relay": false,
+      "isRelayed": false,
+      "isConfirmed": false,
+      "inTxPool": false,
+      "isLocked": true,
+      "isFailed": false,
+      "inputs": [
+        {
+          "keyImage": {
+            "hex": "0100000000000000..."
+          }
+        },
+        {
+          "keyImage": {
+            "hex": "0100000000000000..."
+          }
+        }
+      ],
+      "isOutgoing": true,
+      "outgoingTransfer": {
+        "amount": 7000000,
+        "accountIndex": 0,
+        "destinations": [
+          {
+            "amount": 7000000,
+            "address": "43S9W4YwYRSVf6Bt..."
+          }
+        ]
+      }
+    }
+  ]
+}

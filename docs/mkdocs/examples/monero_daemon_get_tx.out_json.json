@@ -1,0 +1,58 @@
+{
+  "blocks": [
+    {
+      "height": 132,
+      "timestamp": 1795877305,
+      "txs": [
+        {
+          "version": 2,
+          "fee": 3423600000,
+          "numConfirmations": 93,
+          "unlockTime": 0,
+          "hash": "294d96696fc38f5d...",
+          "fullHex": "0200020200100001...",
+          "prunableHash": "79f2af5cb24ba69d...",
+          "isMinerTx": false,
+          "relay": true,
+          "isRelayed": true,
+          "isConfirmed": true,
+          "inTxPool": false,
+          "isDoubleSpendSeen": false,
+          "isFailed": false,
+          "inputs": [
+            {
+              "amount": 0,
+              "ringOutputIndices": [0, 1, 9, 4, 8, 3],
+              "keyImage": {
+                "hex": "b71f7d0e419f17ff..."
+              }
+            },
+            {
+              "amount": 0,
+              "ringOutputIndices": [1, 6, 3, 2, 9, 9],
+              "keyImage": {
+                "hex": "9f954f62a856a861..."
+              }
+            }
+          ],
+          "outputs": [
+            {
+              "amount": 0,
+              "index": 132,
+              "stealthPublicKey": "fc3f24c7a2c2d57e...",
+              "mask": "9ea0f95359ac9dd9..."
+            },
+            {
+              "amount": 0,
+              "index": 133,
+              "stealthPublicKey": "56d4958a7be1af1a...",
+              "mask": "51a8513a3e13f72b..."
+            }
+          ],
+          "outputIndices": [132, 133, 134],
+          "extra": [1, 22, 43, 167, 219, 63]
+        }
+      ]
+    }
+  ]
+}
