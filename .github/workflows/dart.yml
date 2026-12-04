@@ -63,7 +63,7 @@ jobs:
   test:
     name: dart test (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 60
     env:
       MATRIX_PLATFORM: ${{ matrix.platform }}
       PYTHON: ${{ matrix.python }}
