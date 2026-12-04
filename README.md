@@ -159,7 +159,7 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
 3. Update packages: `pacman -Syu` and confirm at prompts.
 4. Relaunch MSYS2 (if necessary) and install dependencies:
    ```
-   pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-openssl mingw-w64-x86_64-zeromq mingw-w64-x86_64-libsodium mingw-w64-x86_64-unbound mingw-w64-x86_64-protobuf mingw-w64-x86_64-expat mingw-w64-x86_64-ntldd git make gettext base-devel autoconf automake libtool wget
+   pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-openssl mingw-w64-x86_64-unbound mingw-w64-x86_64-protobuf mingw-w64-x86_64-expat mingw-w64-x86_64-ntldd git make gettext base-devel autoconf automake libtool wget
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
    pacman -U mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
@@ -167,6 +167,12 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    pacman -U mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
    ```
    Install boost and boost-libs together from files: boost depends on boost-libs without a version, so `pacman` would take the newest boost-libs otherwise.
+   The MINGW64 repository doesn't have zeromq and libsodium anymore either, so install the last versions from its archive:
+   ```
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
+   pacman -U mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
+   ```
 5. Build hidapi 0.14.0, which the MINGW64 repository of MSYS2 doesn't have anymore, and libusb 1.0.27:
    ```
    wget https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
