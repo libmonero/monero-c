@@ -2,7 +2,7 @@
 
   <!-- the version of Monero.Native, read by the package project, the tests and the CI -->
   <PropertyGroup>
-    <MoneroNativeVersion>0.5.0-alpha.1</MoneroNativeVersion>
+    <MoneroNativeVersion>0.5.0-alpha.2</MoneroNativeVersion>
     <!-- where CI and `dotnet pack` leave the package. The tests refer to it only if it is there, so that a clean checkout can be restored -->
     <MoneroNativePackage>$(MSBuildThisFileDirectory)packages/Monero.Native.$(MoneroNativeVersion).nupkg</MoneroNativePackage>
   </PropertyGroup>
