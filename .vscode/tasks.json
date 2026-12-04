@@ -1,0 +1,64 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // actionlint and zizmor, with the versions of .github/workflows/lint-workflows.yml
+            "label": "lint: workflows",
+            "type": "shell",
+            "command": "./bin/lint_workflows.sh",
+            // the links of zizmor in the names of its rules would be in the lines that the matcher reads
+            "options": { "env": { "ZIZMOR_RENDER_LINKS": "never" } },
+            // each finding is a problem of Problems, at its line
+            "problemMatcher": [
+                {
+                    "owner": "actionlint",
+                    "source": "actionlint",
+                    "fileLocation": ["relative", "${workspaceFolder}"],
+                    "severity": "error",
+                    "pattern": { "regexp": "^(\\.github/.+\\.ya?ml):(\\d+):(\\d+): (.+)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+                },
+                {
+                    "owner": "zizmor",
+                    "source": "zizmor",
+                    "fileLocation": ["relative", "${workspaceFolder}"],
+                    "severity": "info",
+                    "pattern": [
+                        { "regexp": "^(error|warning|info|help)\\[([^\\]]+)\\]: (.+)$", "severity": 1, "code": 2, "message": 3 },
+                        { "regexp": "^\\s*--> (.+):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+                    ]
+                }
+            ]
+        },
+        {
+            // codespell on the files of git, with the version of .github/workflows/spelling.yml
+            "label": "lint: spelling",
+            "type": "shell",
+            "command": "./bin/check_spelling.sh",
+            "problemMatcher": {
+                "owner": "codespell",
+                "source": "codespell",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": { "regexp": "^(.+):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+            }
+        },
+        {
+            // lychee on the links to the web of the docs, the header and the READMEs, with the version of .github/workflows/links.yml
+            "label": "lint: links",
+            "type": "shell",
+            // -vv shows where each redirect goes, and a line for each link too: grep leaves out the ones that were excluded, the ones that are
+            // fine and the debug. pipefail keeps the exit code of the check
+            "command": "set -o pipefail; ./bin/check_links.sh -vv 2>&1 | grep -v -E '^\\[EXCLUDED\\]|^ *\\[DEBUG\\]|^ *\\[200\\] [^|]*$'",
+            // each broken link is an error of Problems, at its line
+            "problemMatcher": {
+                "owner": "lychee",
+                "source": "lychee",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "severity": "error",
+                "pattern": [
+                    { "regexp": "^\\[(.+)\\]:$", "file": 1 },
+                    { "regexp": "^\\s*(\\[\\w+\\] \\S+) \\(at (\\d+):(\\d+)\\)", "message": 1, "line": 2, "column": 3, "loop": true }
+                ]
+            }
+        }
+    ]
+}
