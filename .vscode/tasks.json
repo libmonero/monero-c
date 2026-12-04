@@ -46,9 +46,10 @@
             "label": "lint: links",
             "type": "shell",
             // -vv shows where each redirect goes, and a line for each link too: grep leaves out the ones that were excluded, the ones that are
-            // fine and the debug. pipefail keeps the exit code of the check
-            "command": "set -o pipefail; ./bin/check_links.sh -vv 2>&1 | grep -v -E '^\\[EXCLUDED\\]|^ *\\[DEBUG\\]|^ *\\[200\\] [^|]*$'",
-            // each broken link is an error of Problems, at its line
+            // fine and the debug. tee keeps a copy of the output for the popups, and pipefail the exit code of the check
+            "command": "set -o pipefail; mkdir -p .cache && ./bin/check_links.sh -vv 2>&1 | tee .cache/lint-links.log | grep -v -E '^\\[EXCLUDED\\]|^ *\\[DEBUG\\]|^ *\\[200\\] [^|]*$'",
+            // each broken link is an error of Problems, at its line, and a popup of .vscode/extensions/status-bar-buttons, which finds them by
+            // their "source"
             "problemMatcher": {
                 "owner": "lychee",
                 "source": "lychee",
