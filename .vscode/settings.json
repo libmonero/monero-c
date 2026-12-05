@@ -38,5 +38,27 @@
 
     // the buttons of the status bar are of .vscode/extensions/status-bar-buttons: who has the extension Tasks installed too would see
     // a button for each task without this
-    "tasks.statusbar.default.hide": true
+    "tasks.statusbar.default.hide": true,
+    "cSpell.words": [
+        "binutils",
+        "codacy",
+        "DEXPECTED",
+        "DLIBRARY",
+        "Doxyfile",
+        "flawfinder",
+        "graphviz",
+        "libc",
+        "libevent",
+        "libgcc",
+        "libm",
+        "libmonero",
+        "libusb",
+        "monero",
+        "msbuild",
+        "pkgproj",
+        "pubspec",
+        "randomx",
+        "rapidjson",
+        "zizmor"
+    ]
 }

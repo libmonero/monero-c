@@ -19,6 +19,7 @@ if [ -n "$summary" ]; then
     if [ -n "$title" ]; then
       printf '### %s\n\n' "$title"
     fi
+    # shellcheck disable=SC2016
     printf '```\n%s\n```\n\n' "$text"
   } >> "$summary" || true
 fi
