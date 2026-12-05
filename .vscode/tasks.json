@@ -26,6 +26,20 @@
             "problemMatcher": ["$gcc"]
         },
         {
+            // the library and the tests with the symbols and no optimization, in build-debug/: the ones that the launch configurations debug
+            "label": "build: monero-c (debug, with tests)",
+            "type": "shell",
+            "command": "BUILD_DIR=build-debug ./bin/build_libmonero_c.sh -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            // what the integration tests need to be debugged: the debug build with the tests, and the regtest network
+            "label": "tests: build (debug) and setup docker",
+            "dependsOn": ["build: monero-c (debug, with tests)", "tests: setup docker"],
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
             "label": "tests: unit",
             "type": "shell",
             "command": "make unit-test",
