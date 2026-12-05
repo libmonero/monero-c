@@ -16,10 +16,12 @@ jobs:
     # actions: write for the replacement of the ccache, which only main saves
     permissions:
       contents: read
-      actions: write
+      actions: write # Allows replacing the ccache entry saved by main.
     # debian:12 provides a supported build environment. The library needs glibc 2.34, see the unbound step
     container: ${{ matrix.container }}
     env:
+      BUILD_ARCH: ${{ matrix.arch }}
+      MARCH: ${{ matrix.march }}
       # the variants with coverage and with the sanitizers are built on pull requests and on main
       INSTRUMENTED: ${{ matrix.arch == 'linux-x86_64' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
       # the job runs as root in the container, and github.workspace is not the path of the workspace in it
@@ -34,12 +36,12 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            container: debian:12
+            container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
             arch: linux-x86_64
             cpu: x86_64
             march: x86-64
           - os: ubuntu-24.04-arm
-            container: debian:12
+            container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
             arch: linux-arm64
             cpu: arm64
             march: armv8-a
@@ -69,7 +71,7 @@ jobs:
       - name: Set compiler hardening flags
         run: |
           flags="-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fstack-clash-protection"
-          if [ "${{ matrix.arch }}" = "linux-x86_64" ]; then
+          if [ "$BUILD_ARCH" = "linux-x86_64" ]; then
             flags="$flags -fcf-protection=full"
           fi
           echo "CFLAGS=$flags" >> "$GITHUB_ENV"
@@ -203,7 +205,9 @@ jobs:
           cd external/monero-cpp/external/monero-project
           mkdir -p build/release
           cd build/release
-          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="${{ matrix.march }}" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
+          # CMAKE_CCACHE contains multiple CMake arguments.
+          # shellcheck disable=SC2086
+          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 
@@ -212,6 +216,7 @@ jobs:
           cd external/monero-cpp
           mkdir -p build
           cd build
+          # shellcheck disable=SC2086
           cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
           cmake --build . --target monero-cpp-static -j3
           cd ../../..
@@ -220,6 +225,7 @@ jobs:
         run: |
           mkdir -p build
           cd build
+          # shellcheck disable=SC2086
           cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
           grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so' CMakeCache.txt
           cmake --build . -j3
@@ -268,12 +274,13 @@ jobs:
         run: |
           multiarch=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
           abi=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)
-          cmake -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib/$multiarch -DMONERO_C_LICENSES_DIR="$PWD/dist/licenses" build
+          cmake -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR="lib/$multiarch" -DMONERO_C_LICENSES_DIR="$PWD/dist/licenses" build
           cmake --install build --prefix "$PWD/install-test"
           cmake -S packaging/cmake/test -B build-consumer -DCMAKE_PREFIX_PATH="$PWD/install-test"
           cmake --build build-consumer
           ./build-consumer/consumer "$abi"
-          cc packaging/cmake/test/main.c $(PKG_CONFIG_PATH="$PWD/install-test/lib/$multiarch/pkgconfig" pkg-config --cflags --libs monero_c) -Wl,-rpath,"$PWD/install-test/lib/$multiarch" -o consumer-pc
+          read -r -a pkg_config_args <<< "$(PKG_CONFIG_PATH="$PWD/install-test/lib/$multiarch/pkgconfig" pkg-config --cflags --libs monero_c)"
+          cc packaging/cmake/test/main.c "${pkg_config_args[@]}" -Wl,-rpath,"$PWD/install-test/lib/$multiarch" -o consumer-pc
           ./consumer-pc "$abi"
 
       - name: Make the .deb package
@@ -300,6 +307,8 @@ jobs:
       - name: Build monero-c with coverage
         if: env.INSTRUMENTED == 'true'
         run: |
+          # CMAKE_CCACHE contains multiple CMake arguments.
+          # shellcheck disable=SC2086
           cmake -S . -B build-coverage -DBUILD_TESTS=ON -DENABLE_COVERAGE=ON -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE
           cmake --build build-coverage -j3
 
@@ -323,6 +332,8 @@ jobs:
         if: env.INSTRUMENTED == 'true'
         run: |
           flags="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+          # CMAKE_CCACHE contains multiple CMake arguments.
+          # shellcheck disable=SC2086
           cmake -S . -B build-sanitizers -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined"
@@ -347,6 +358,8 @@ jobs:
         if: env.INSTRUMENTED == 'true'
         run: |
           flags="-fsanitize=thread -fno-omit-frame-pointer -fno-sanitize-recover=thread"
+          # CMAKE_CCACHE contains multiple CMake arguments.
+          # shellcheck disable=SC2086
           cmake -S . -B build-tsan -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread" "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread"

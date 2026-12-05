@@ -57,4 +57,8 @@ jobs:
       - name: Run zizmor
         env:
           GH_TOKEN: ${{ github.token }}
-        run: '"$RUNNER_TEMP/zizmor/bin/zizmor" --format github .github'
+        run: |
+          status=0
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --persona pedantic --format github .github || status=1
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --persona pedantic --format plain --no-progress .github || status=1
+          exit "$status"

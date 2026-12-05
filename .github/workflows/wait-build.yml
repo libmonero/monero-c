@@ -17,7 +17,7 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: read # Finds the successful Build run and its artifacts.
 
 jobs:
   wait:

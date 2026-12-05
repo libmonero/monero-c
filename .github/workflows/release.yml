@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write
-      actions: read
-      attestations: write
-      id-token: write
+      contents: write # Creates the draft GitHub release.
+      actions: read # Checks test runs and downloads build artifacts.
+      attestations: write # Publishes build provenance attestations.
+      id-token: write # Requests an OIDC token for provenance attestations.
 
     steps:
       # with the submodules: the archive that GitHub attaches to a release is a git archive of the tag, with none of them, and the library does not build
@@ -87,7 +87,7 @@ jobs:
           done
           # the Dart package has the checksums of the archives above, so it comes after them
           bash packaging/dart/build.sh "$VERSION" release
-          (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd release && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Attest release artifacts
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -106,4 +106,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag $PRERELEASE --title "$VERSION" --notes-file notes.md
+          prerelease_args=()
+          if [ -n "${PRERELEASE:-}" ]; then
+            prerelease_args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag "${prerelease_args[@]}" --title "$VERSION" --notes-file notes.md

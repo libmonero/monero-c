@@ -8,9 +8,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
-  actions: read
+  actions: read # Finds and downloads coverage artifacts from integration tests.
 
 jobs:
   wait-tests:
@@ -54,7 +58,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read
+      actions: read # Downloads the coverage artifact produced by integration tests.
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -105,10 +109,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
+      pages: write # Publishes the generated site to GitHub Pages.
+      id-token: write # Requests the OIDC token required by the Pages deployment action.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

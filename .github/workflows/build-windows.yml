@@ -15,7 +15,7 @@ jobs:
     # actions: write for the replacement of the ccache, which only main saves
     permissions:
       contents: read
-      actions: write
+      actions: write # Allows replacing the ccache entry saved by main.
 
     defaults:
       run:

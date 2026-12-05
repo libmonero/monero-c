@@ -26,28 +26,28 @@ jobs:
     name: Linux
     permissions:
       contents: read
-      actions: write
+      actions: write # Allows the called workflow to replace its ccache entry.
     uses: ./.github/workflows/build-linux.yml
 
   macos:
     name: macOS
     permissions:
       contents: read
-      actions: write
+      actions: write # Allows the called workflow to replace its ccache entry.
     uses: ./.github/workflows/build-macos.yml
 
   windows:
     name: Windows
     permissions:
       contents: read
-      actions: write
+      actions: write # Allows the called workflow to replace its ccache entry.
     uses: ./.github/workflows/build-windows.yml
 
   android:
     name: Android
     permissions:
       contents: read
-      actions: write
+      actions: write # Allows the called workflow to replace its ccache entry.
     uses: ./.github/workflows/build-android.yml
 
   library:
@@ -96,8 +96,8 @@ jobs:
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     needs: [linux, macos, windows, android, library, dotnet, android-aar, jvm, dart, apple]
     permissions:
-      contents: write
-      actions: read
-      attestations: write
-      id-token: write
+      contents: write # Creates the draft GitHub release.
+      actions: read # Reads successful test runs and downloads build artifacts.
+      attestations: write # Publishes build provenance attestations.
+      id-token: write # Requests an OIDC token for provenance attestations.
     uses: ./.github/workflows/release.yml

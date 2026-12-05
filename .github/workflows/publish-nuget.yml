@@ -9,6 +9,10 @@ on:
   release:
     types: [published]
 
+concurrency:
+  group: publish-nuget-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -67,7 +71,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: write
+      packages: write # Publishes the release package to GitHub Packages.
 
     steps:
       - name: Set up .NET
@@ -81,7 +85,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern 'Monero.Native.*.nupkg' --pattern SHA256SUMS.txt
-          [ "$(ls Monero.Native.*.nupkg | wc -l)" = 1 ] || { echo "the release must have exactly one Monero.Native package"; exit 1; }
+          [ "$(find . -maxdepth 1 -type f -name 'Monero.Native.*.nupkg' | wc -l)" = 1 ] || { echo "the release must have exactly one Monero.Native package"; exit 1; }
           grep " Monero.Native.*\.nupkg$" SHA256SUMS.txt | sha256sum -c -
 
       - name: Check the package is the version of the tag

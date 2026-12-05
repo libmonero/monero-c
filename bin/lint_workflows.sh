@@ -54,6 +54,6 @@ status=0
 echo "actionlint $actionlint_version"
 "$actionlint" -color || status=1
 echo "zizmor $zizmor_version"
-# no bars of progress: in a terminal they break into the lines of the findings, which the problem matcher of VS Code reads
-"$zizmor/bin/zizmor" --no-progress .github || status=1
+"$zizmor/bin/zizmor" --persona pedantic --format github .github || status=1
+"$zizmor/bin/zizmor" --persona pedantic --format plain --no-progress .github || status=1
 exit $status
