@@ -270,7 +270,9 @@ jobs:
 
       # the install rules: a program finds the installed library with CMake and with pkg-config, and the .deb has the library and what it needs.
       # Only the paths of the install change, so the build is not compiled again
+      # bash: the container job runs a step with sh (dash) otherwise, which has no <<<
       - name: Install the library and use it
+        shell: bash
         run: |
           multiarch=$(dpkg-architecture -qDEB_HOST_MULTIARCH)
           abi=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)
