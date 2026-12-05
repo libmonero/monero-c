@@ -1,6 +1,23 @@
 # Changelog
 
-## Unreleased
+## 0.5.0-alpha.2 (2026-12-04)
+
+### Fixed
+
+* **`monero_wallet_describe_tx_set()`** no longer refuses a wallet that only reads: the describe of an unsigned set needs
+  the view key alone, which the commitment it answers is taken with, so a wallet that only reads can describe the set
+  that it built and hand the commitment to the wallet that signs. The guard stays on the sign, which needs the spend key.
+* The builds of macOS name their deployment target for cmake, which the SDK of the macos-26 runner would else raise to
+  its own floor, and the library checks read their artifacts on the pools that answer.
+* The tests of .NET name the minor of the ABI that the binding loads.
+
+## 0.5.0-alpha.1 (2026-12-02)
+
+### Breaking changes
+
+* **`monero_wallet_sign_txs()`** takes `expected_commitment` after `unsigned_tx_hex`, the "unsignedCommitment" that `monero_wallet_describe_tx_set()`
+  answered for the same set, and refuses a set that does not match it, so the set that signs is the set that was described. NULL skips the check, and
+  an empty string is refused. It changes the signature of the function: a program built with the headers of 0.4.x has to be rebuilt.
 
 ### Fixed
 
@@ -10,6 +27,11 @@
   so a file that another thread of the program makes meanwhile gets the same permissions. The `chmod` stays, for the files that were already there.
 
 ### Changed
+
+* `monero_wallet_check_tx_key()` answers a check that is not good for a key that the transaction did not sign with or an address that the transaction
+  did not pay, instead of a check that is always good when the call does not fail. A not-good check still says where the transaction is and how much
+  the address received with it, which is zero. The change follows the monero-cpp that this release carries, and a binding that tests the answer of a
+  key that is not the one of the transaction has to read `is_good` as false.
 
 * `monero_wallet_open()` takes the permission of the group and the others away from the wallet file and its `.keys` file when they have it and belong to
   the user that opens the wallet, so a wallet that was made with a looser umask, or by another program, is for its owner after the first open. A mode
@@ -157,6 +179,7 @@ or enum changed. A binding that asks for 0.2.x keeps working.
   [packaging/apple](packaging/apple/README.md).
 
 ## 0.2.0-alpha.1 (2026-10-31)
+(wallet: light wallets behind the C ABI)
 
 The second alpha of the C ABI, version 0.2.0, and of `Monero.Native`. It changes the ABI: a program built with the headers of 0.1.0 has to be
 rebuilt, and the callbacks of a wallet are delivered in another way. `monero_utils_get_abi_version()` tells which version a library has, and a

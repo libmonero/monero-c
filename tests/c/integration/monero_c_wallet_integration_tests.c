@@ -183,11 +183,18 @@ static void hostile_wallet_inputs(monero_wallet* full, monero_wallet* view_only,
   size_t signed_size = bounded_length(signed_set, 1 << 22) + 1;
   char* signed_hex = (char*) malloc(signed_size);
   char* image_list = NULL;
+  char* described = NULL;
+  char commitment[65];
   fuzz_seed(&rng, fuzz_seed_value());
 
   EXPECT_OK(monero_wallet_export_outputs(view_only, true, &outputs));
   EXPECT_OK(monero_wallet_export_key_images(cold, true, &images));
   EXPECT_OK(monero_wallet_get_reserve_proof_wallet(full, "message", &proof));
+  // the describe of the set answers its commitment, which the sign of a hostile set takes as the one that it expects
+  commitment[0] = '\0';
+  EXPECT_OK(monero_wallet_describe_unsigned_tx_set(full, unsigned_hex, &described));
+  CHECK(described != NULL && json_string(described, "unsignedCommitment", commitment, sizeof(commitment)));
+  monero_utils_free(described);
   if (images != NULL) {
     // the list is the value of "keyImages", which import_key_images() takes
     const char* member = strstr(images, "\"keyImages\":");
@@ -210,7 +217,8 @@ static void hostile_wallet_inputs(monero_wallet* full, monero_wallet* view_only,
     monero_result result;
 
     fuzz_mutate_hex(&rng, unsigned_hex, mutated[0], sizeof(mutated[0]));
-    result = monero_wallet_sign_txs(cold, mutated[0], &out);
+    fuzz_mutate_hex(&rng, commitment, mutated[1], sizeof(mutated[1]));
+    result = monero_wallet_sign_txs(cold, mutated[0], mutated[1], &out);
     release_output(result, out);
     out = POISON_PTR;
     snprintf(document, sizeof(document), "{\"unsignedTxHex\":\"%s\"}", mutated[0]);
@@ -722,14 +730,15 @@ static void test_daemon(const char* daemon_uri) {
     CHECK(starts_with(single, "{\"unsignedTxHex\":\"") && has(single, "\"metadata\"") && !has(single, "\"txSets\""));
     monero_utils_free(single);
 
-    // the full wallet describes the set as it came, with its txs, and the view-only wallet can't
+    // the full wallet describes the set as it came, with its txs, and the view-only wallet describes the set that it built, which needs the view key alone
     char* described = NULL;
     EXPECT_OK(monero_wallet_describe_tx_set(a, json, &described));
     CHECK(starts_with(described, "{") && has(described, "\"txs\":[") && has(described, "\"fee\":") && !has(described, "\"txSets\""));
     monero_utils_free(described);
     described = NULL;
-    EXPECT_ERR_MSG(monero_wallet_describe_tx_set(v, json, &described), "command not supported by view-only wallet");
-    CHECK(described == NULL);
+    EXPECT_OK(monero_wallet_describe_tx_set(v, json, &described));
+    CHECK(starts_with(described, "{") && has(described, "\"txs\":[") && has(described, "\"fee\":") && !has(described, "\"txSets\""));
+    monero_utils_free(described);
 
     // an offline wallet with the keys signs the unsigned hex of the set, which gives the set with its signed hex and its txs. A wallet
     // that has synced with a node can't, since it can't import the outputs of the view-only wallet
@@ -743,22 +752,29 @@ static void test_daemon(const char* daemon_uri) {
     if (unsigned_hex != NULL && cold != NULL) {
       CHECK(json_string(json, "unsignedTxHex", unsigned_hex, unsigned_size));
 
-      // the full wallet describes the unsigned hex with no JSON around it, and gets what it gets for the set, and a view-only wallet can't
+      // the full wallet describes the unsigned hex with no JSON around it, and gets what it gets for the set, and the view-only wallet describes the same set with the view key alone, which answers the same commitment
       char* from_hex = NULL;
       char* from_set = NULL;
+      char* from_hex_view = NULL;
       EXPECT_OK(monero_wallet_describe_unsigned_tx_set(a, unsigned_hex, &from_hex));
       EXPECT_OK(monero_wallet_describe_tx_set(a, json, &from_set));
       CHECK(from_hex != NULL && from_set != NULL && strcmp(from_hex, from_set) == 0 && has(from_hex, "\"txs\":[") && has(from_hex, "\"fee\":"));
+      EXPECT_OK(monero_wallet_describe_unsigned_tx_set(v, unsigned_hex, &from_hex_view));
+      CHECK(from_hex_view != NULL && strcmp(from_hex_view, from_hex) == 0);
+      // the describe of a set answers its commitment, and a signer that expects another set refuses it
+      char commitment[65];
+      CHECK(json_string(from_hex, "unsignedCommitment", commitment, sizeof(commitment)));
       monero_utils_free(from_hex);
       monero_utils_free(from_set);
+      monero_utils_free(from_hex_view);
       from_hex = NULL;
-      EXPECT_ERR_MSG(monero_wallet_describe_unsigned_tx_set(v, unsigned_hex, &from_hex), "command not supported by view-only wallet");
       EXPECT_ERR_MSG(monero_wallet_describe_multisig_tx_set(a, unsigned_hex, &from_hex), "failed to parse multisig transfers: cannot load multisig_txset");
       CHECK(from_hex == NULL);
 
       char* signed_set = NULL;
-      EXPECT_ERR_MSG(monero_wallet_sign_txs(a, unsigned_hex, &signed_set), "Failed to sign unsigned tx: Hot wallets cannot import outputs");
-      EXPECT_OK(monero_wallet_sign_txs(cold, unsigned_hex, &signed_set));
+      EXPECT_ERR_MSG(monero_wallet_sign_txs(a, unsigned_hex, NULL, &signed_set), "Failed to sign unsigned tx: Hot wallets cannot import outputs");
+      EXPECT_ERR_MSG(monero_wallet_sign_txs(cold, unsigned_hex, "00", &signed_set), "Failed to sign unsigned tx: the set does not match the one that was described");
+      EXPECT_OK(monero_wallet_sign_txs(cold, unsigned_hex, commitment, &signed_set));
 
       // signing imported the outputs of the view-only wallet, and the key images that the wallet has now are the ones that it exports with all false
       char* new_images = NULL;
@@ -779,7 +795,7 @@ static void test_daemon(const char* daemon_uri) {
     remove_files(path_o);
     monero_utils_free(json);
     json = NULL;
-    EXPECT_ERR(monero_wallet_sign_txs(a, "00", &json));
+    EXPECT_ERR(monero_wallet_sign_txs(a, "00", NULL, &json));
     CHECK(json == NULL);
     EXPECT_ERR(monero_wallet_submit_txs(v, "00", &json));
     CHECK(json == NULL);

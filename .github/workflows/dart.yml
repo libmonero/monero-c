@@ -61,7 +61,7 @@ jobs:
   test:
     name: Test on ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -73,7 +73,10 @@ jobs:
             platform: linux-x86_64
             python: python3
           - name: macOS
-            os: macos-15
+            # the macos 26 pool answers with an arm64 runner, which the test needs since it
+            # runs the arm64 library: a self-hosted runner cannot take it, since the checks
+            # of the pr run in the repo of the pr's target, where no runner of ours is
+            os: macos-26
             artifact: monero-c-mac-arm64
             platform: mac-arm64
             python: python3

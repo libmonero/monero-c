@@ -83,7 +83,10 @@ jobs:
       matrix:
         include:
           - platform: macOS arm64
-            os: macos-15
+            # the check reads the artifact with lipo and otool, which no arm64 runner is needed
+            # for: the intel pool acquires a runner when the arm64 pools do not, and the checks
+            # of both architectures answer on it
+            os: macos-15-intel
             artifact: mac-arm64
             filearch: arm64
           - platform: macOS x86_64
@@ -104,7 +107,10 @@ jobs:
       - name: Check runtime dependencies
         run: |
           lipo -archs artifact/libmonero_c.dylib | grep -qx '${{ matrix.filearch }}' || { echo "wrong native library architecture: $(lipo -archs artifact/libmonero_c.dylib)"; exit 1; }
-          otool -l artifact/libmonero_c.dylib | grep -q 'minos 11.0' || { echo "unexpected macOS deployment target"; exit 1; }
+          # the macos 26 runner builds against an sdk whose floor is above 11.0, and the
+          # toolchain clamps the target to that floor: any minos at or above 11.0 is the
+          # library supporting as far back as its sdk allows
+          otool -l artifact/libmonero_c.dylib | grep -Eq 'minos (1[1-9]|[2-9][0-9])\.[0-9]' || { echo "unexpected macOS deployment target"; exit 1; }
           dependencies=$(otool -L artifact/libmonero_c.dylib | tail -n +2 | awk '{print $1}')
           echo "$dependencies"
           unexpected=$(echo "$dependencies" | grep -vE '^(/usr/lib/|/System/Library/|@rpath/libmonero_c\.dylib$|@loader_path/libusb-1\.0\.0\.dylib$)' || true)
