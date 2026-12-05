@@ -12,7 +12,7 @@ set -euo pipefail
 version=0.24.2
 
 # the files whose links are checked
-inputs=(README.md SECURITY.md RELEASING.md CHANGELOG.md TODO.md 'docs/*.md' 'packaging/**/*.md' src/monero_c.h)
+inputs=(README.md CONTRIBUTING.md SECURITY.md RELEASING.md CHANGELOG.md TODO.md 'docs/*.md' 'packaging/**/*.md' src/monero_c.h)
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 

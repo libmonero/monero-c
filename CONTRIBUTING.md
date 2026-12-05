@@ -1,0 +1,85 @@
+# Contributing
+
+## Commits
+
+A commit message is one line, `<scope>: <what the change does>`, in lowercase and without a period:
+
+```
+wallet: add monero_wallet_get_tx()
+ci: keep one ccache entry per build, replacing it when main saves
+docs: explain the ccache of the CI
+```
+
+The scope is the part of the repository that the change is about:
+
+| Scope | For |
+| --- | --- |
+| `wallet`, `daemon`, `common`, `utils` | the library: `src/wallet`, `src/daemon`, `src/common`, `src/utils` |
+| `abi` | the C ABI: the public headers, the exports, the ABI version |
+| `tests` | the tests |
+| `docs` | the docs, the README |
+| `build` | CMake, the Makefile, `bin/` |
+| `packaging` | the packages of `packaging/` (NuGet, Android, JVM, Dart, Apple) |
+| `dotnet` | the C# tests and the .NET package |
+| `ci` | the workflows of `.github` |
+| `vscode` | the configuration of `.vscode` |
+| `security` | a hardening or a fix of a vulnerability ([SECURITY.md](SECURITY.md)) |
+| `version` | the version of a release: `version: bump to v0.1.1-alpha.1` |
+
+A commit has one change: a fix and a refactoring are two commits. A message says what the change does, and why when it is not evident from
+what it does.
+
+## Pull requests
+
+- To `main`, from a branch of your fork.
+- The title is written as a commit; the description says what the change is for, in a few lines.
+- One topic for each pull request: two unrelated changes are two pull requests.
+
+## What CI checks
+
+| Workflow | Runs on | What it does |
+| --- | --- | --- |
+| Build (`build.yml`) | every push to `main`, every pull request, a tag `v*` | the library for Linux, macOS, Windows and Android, the packages, and the checks of the library (`library-checks.yml`: what it links and exports, the hardening of the binaries); a tag also makes the draft of the release |
+| Unit tests (`unit-tests.yml`) | every push to `main`, every pull request | the unit tests on each platform and with the sanitizers, on the artifacts of Build |
+| Integration tests (`integration-tests.yml`) | every push to `main`, every pull request | the tests against a regtest node and wallet RPC server, with the sanitizers, and the coverage |
+| Lint workflows (`lint-workflows.yml`) | the pushes and pull requests that change `.github` | actionlint and zizmor |
+| Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `.codespellrc` |
+| Links (`links.yml`) | every Monday, and the pull requests that change `lychee.toml` or `bin/check_links.sh` | lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`) |
+| Docs (`docs.yml`) | every push to `main` | the documentation, published with the coverage report after the Integration tests |
+| Codacy | the end of each run of Integration tests | sends the coverage to Codacy |
+
+Unit tests and Integration tests start next to Build and wait for it (`wait-build.yml`), so a pull request shows them as pending while the
+libraries are built. The checks are not required by GitHub: a maintainer merges a pull request once they pass.
+
+## Making a change to the ABI
+
+A function of the library has its parts in more than one place:
+
+1. **The header and the code**, in `src/<part>/monero_c_<part>.h` and `.cpp`: the declaration with its docstring (the reference of the API is
+   made from the headers by Doxygen), and the implementation. A function returns an error code and keeps the message for
+   `monero_last_error()`, as the others do.
+2. **The exports**: the name goes in `tests/c/abi/monero_c.symbols`, the list of what the library exports, and nothing else is exported. The
+   check of the symbols of Library checks fails otherwise.
+3. **The table of the arguments**: `python3 tests/c/generator/generate_argument_tests.py` rewrites `tests/c/unit/monero_c_arguments_table.h`,
+   with which the unit tests call each function with a NULL in every position. `--check` fails when the table or the list of the exports
+   differs from the headers.
+4. **The tests**, in the file of its topic in `tests/c/unit` (no node needed) or in `tests/c/integration` (against the regtest network of
+   `tests/c/integration/docker-compose.yml`).
+5. **The ABI version**: a change of a function, a layout or an enum value raises the minor version until 1.0, and a fix that leaves them as
+   they are the patch version ([RELEASING.md](RELEASING.md)). The tests pin the numbers, so a change of them is deliberate.
+6. **The docs**: `CHANGELOG.md` for what a user has to know, and the pages of `docs/` when the behavior needs one.
+
+## Before a pull request
+
+| Command | What it checks | When |
+| --- | --- | --- |
+| `make release-test` | builds the library and the tests in `build/`, and runs the unit tests | always |
+| `make integration-test` | the integration tests against the regtest network of `tests/c/integration/docker-compose.yml`, which has to run (`DAEMON_URI` is the node) | a change of what talks to a daemon or a wallet |
+| `make sanitizers` | the unit tests with ASan and UBSan, as in CI | a change of memory or threads |
+| `python3 tests/c/generator/generate_argument_tests.py --check` | the table of the arguments and the list of the exports against the headers | a change of the headers |
+| `./bin/lint_workflows.sh` | the workflows, with the actionlint and zizmor of CI | a change of `.github` |
+| `./bin/check_links.sh` | the links to the web of the docs, the header and the READMEs, with the lychee of CI | a change of a link |
+| `./bin/check_spelling.sh` | the spelling of the files of git, with the codespell of CI; `-w` fixes the typos with one correction | always |
+
+The first build takes hours and builds one job at a time (`JOBS` of the Makefile); the next ones only what changed. CI runs all the checks on
+the pull request, but on your machine they take a fraction of the time. The tasks of `.vscode/tasks.json` run the same commands.
