@@ -152,7 +152,7 @@ jobs:
             -D USE_CCACHE=OFF \
             $CMAKE_CCACHE \
             ../../
-          make wallet cryptonote_protocol
+          make -j3 wallet cryptonote_protocol
 
       - name: Build monero-cpp libraries
         shell: msys2 {0}
@@ -161,7 +161,7 @@ jobs:
           mkdir -p build
           cd build
           cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF $CMAKE_CCACHE ..
-          cmake --build . --target monero-cpp-static
+          cmake --build . --target monero-cpp-static -j3
           cd ../../..
 
       - name: Build monero-c library
@@ -172,7 +172,7 @@ jobs:
           libusb_import=$(cygpath -m "$MINGW_PREFIX/lib/libusb-1.0.dll.a")
           cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH="$libusb_import" $CMAKE_CCACHE ..
           grep -Fxq "MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=$libusb_import" CMakeCache.txt
-          cmake --build .
+          cmake --build . -j3
           cd ..
 
       - name: Stage monero-c build
