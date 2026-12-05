@@ -137,7 +137,7 @@ jobs:
           # arc4random and arc4random_uniform are in glibc 2.36, and the ones that unbound finds there would make the library need it.
           # Without them it builds its own, and the next highest version of the library is 2.34
           ./configure --with-libexpat=/usr/local --with-ssl=/usr/local --enable-static --disable-shared --with-pic ac_cv_func_arc4random=no ac_cv_func_arc4random_uniform=no
-          make
+          make -j3
           make install
 
       - name: Install libusb
