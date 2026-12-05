@@ -1,0 +1,5 @@
+{
+    // the buttons of the status bar are of .vscode/extensions/status-bar-buttons: who has the extension Tasks installed too would see
+    // a button for each task without this
+    "tasks.statusbar.default.hide": true
+}
