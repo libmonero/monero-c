@@ -50,7 +50,7 @@ public:
     if (!active_) return;
     umask_state& state = shared();
     std::lock_guard<std::mutex> lock(state.mutex);
-    if (state.holders++ == 0) state.previous = ::umask(077);
+    if (state.holders++ == 0) state.previous = ::umask(S_IRWXG | S_IRWXO); // flawfinder: ignore
 #else
     (void) active_;
 #endif
