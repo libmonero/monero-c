@@ -1,19 +1,12 @@
 {
     "recommendations": [
-        "davidanson.vscode-markdownlint",
-        "timonwong.shellcheck",
-        "actboy168.tasks",
-        "shardulm94.trailing-spaces",
-        "redhat.vscode-yaml",
         "ms-vscode.cpptools",
-        "ms-vscode.cpptools-extension-pack",
-        "ms-vscode.cpptools-themes",
         "ms-vscode.cmake-tools",
-        "github.vscode-github-actions",
-        "ferrierbenjamin.fold-unfold-all-icone",
-        "ms-vscode.cpp-devtools",
-        "streetsidesoftware.code-spell-checker",
         "ms-azuretools.vscode-containers",
-        "ryanluker.vscode-coverage-gutters"
+        "github.vscode-github-actions",
+        "timonwong.shellcheck",
+        "ms-dotnettools.csharp",
+        "compulim.indent4to2",
+        "shardulm94.trailing-spaces"
     ]
 }
