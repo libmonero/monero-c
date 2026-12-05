@@ -1,6 +1,9 @@
 # The packages of the MSYS2 MINGW64 repository that the Windows jobs install at a version, one per line: the group, the sha256 of the file and the file.
 # bin/install_msys2_pins.sh <group>... downloads the files of the groups, checks them and installs them with a single pacman -U. The groups are the
 # packages that depend on each other, or that a job needs together:
+#   toolchain  gcc, binutils and the mingw-w64 headers and runtime that the build compiles with: ccache hashes them, so the packages of the
+#              repository, which change every few weeks, would make every compile of the next run a miss. The split gcc runtime of the
+#              repository (libgcc, libstdc++, cc-libs) conflicts with this gcc-libs, and is removed before they are installed
 #   openssl    OpenSSL 3, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project, with unbound (the mingw64 repository dropped it) and the
 #              packages that were rebuilt for OpenSSL 4 and do not start with 3: ldns and the ones that cmake runs with (curl, libarchive, hiredis, libssh2
 #              and ngtcp2)
@@ -8,6 +11,18 @@
 #   zeromq     dropped from the mingw64 repository, it needs libsodium
 #   icu        the one that Boost was built with
 #   boost      boost depends on boost-libs without a version, so they are installed together from files
+toolchain acad5748942953f91a0f2bba03e20437b909366e55949f478f1b2f2d30c726a7 mingw-w64-x86_64-headers-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
+toolchain d24b4e7614756414ae3ef58793265448a3ca7d5fd447a991e9b2facde7b59d75 mingw-w64-x86_64-crt-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
+toolchain 827363748ce3320683319d860ee4fcfcdbb36baf66aac6dab0ec3822be2d4ff7 mingw-w64-x86_64-binutils-2.47-3-any.pkg.tar.zst
+toolchain 481babe8c2fdfa4fc7f51bf13939701719af9f8166ef6a91a9a209cc25961b03 mingw-w64-x86_64-libmangle-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
+toolchain 7d86a267b6069198d28f3e77314282ff7b4e3c7bb8fe482299ca58f7a5b439db mingw-w64-x86_64-winpthreads-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
+toolchain 1d0ed7fda332a5c879de210f3d72c75fa1f3df7cc63dd951e763dec8eb02c1ee mingw-w64-x86_64-libwinpthread-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
+toolchain 7fcafd7ba30bd47000263e76a06bd893406c64f88955825f0a9188407a35c3d3 mingw-w64-x86_64-winstorecompat-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
+toolchain c17557d09371e39db38deb56c7da6ae54e2c65b6f3466ca02f4da26b616ca8c3 mingw-w64-x86_64-tools-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
+toolchain 37b97f372409fa7cf54d709bab892f34e9c62d2658230a09f783a89a55ae590e mingw-w64-x86_64-pkgconf-1~3.0.7-1-any.pkg.tar.zst
+toolchain c19e7caf09bbc89b2730556b2da73004118d4e1f967a685cc48524c7ff80d864 mingw-w64-x86_64-make-4.4.1-5-any.pkg.tar.zst
+toolchain f8e25ea67bb796e7f65550f0dca9fce4cdde8aaa3dadafe4d13c6a8233c8de26 mingw-w64-x86_64-gcc-libs-16.2.0-3-any.pkg.tar.zst
+toolchain 8b37c953ae12f3d8fa05c854236463231ea0a294dff423007cbd93d4d8089f9f mingw-w64-x86_64-gcc-16.2.0-3-any.pkg.tar.zst
 openssl 389d1af21e99223d9e2cd32d4c073131b276da85be7636bd8d23571f6938864f mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst
 openssl 478826706a4f520a763ba953c17c799ef6c96c7194815c1cc23335ec806df4b6 mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst
 openssl 5de273c09473f642cc24011f748c2d5b3ea634228d4d6f30c1845164a5e31cfc mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst

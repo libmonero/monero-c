@@ -41,7 +41,6 @@ jobs:
           msystem: MINGW64
           update: true
           install: >-
-            mingw-w64-x86_64-toolchain
             mingw-w64-x86_64-cmake
             mingw-w64-x86_64-ccache
             mingw-w64-x86_64-openssl
@@ -56,6 +55,19 @@ jobs:
             automake
             libtool
             wget
+
+      # the compiler, pinned: ccache hashes gcc, binutils and the headers of mingw-w64, so with the ones of the repository, which change every few weeks, the
+      # cache of the last run misses for every file (the monero-project step went from 1 to 19 minutes). The packages are in bin/msys2_pins.txt. The gcc
+      # runtime of the repository is split since 16.2.0-4 into libgcc, libstdc++ and cc-libs, which conflict with the pinned gcc-libs: drop them first
+      - name: Install the MinGW64 toolchain 16.2.0 (pinned)
+        shell: msys2 {0}
+        run: |
+          for p in libgcc libstdc++ cc-libs; do
+            if pacman -Q mingw-w64-x86_64-$p > /dev/null 2>&1; then
+              pacman -Rdd --noconfirm mingw-w64-x86_64-$p
+            fi
+          done
+          bin/install_msys2_pins.sh toolchain
 
       # unbound is not in the list above: the mingw64 repository dropped it, and the one that the module links comes pinned with
       # OpenSSL 3 here, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project. the packages that run with that
