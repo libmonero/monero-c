@@ -6,6 +6,14 @@
         "github.vscode-github-actions",
         "timonwong.shellcheck",
         "ms-dotnettools.csharp",
-        "shardulm94.trailing-spaces"
+        "shardulm94.trailing-spaces",
+        "ms-vscode.cpp-devtools",
+        "streetsidesoftware.code-spell-checker",
+        "ryanluker.vscode-coverage-gutters",
+        "ferrierbenjamin.fold-unfold-all-icone",
+        "davidanson.vscode-markdownlint",
+        "actboy168.tasks",
+        "redhat.vscode-yaml",
+        "ms-vscode.cpptools-themes"
     ]
 }
