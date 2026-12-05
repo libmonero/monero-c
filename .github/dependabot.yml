@@ -9,3 +9,28 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci
+
+  # the packages of the C# tests. Monero.Native is the package that this repository makes, and the version of it is MoneroNativeVersion
+  - package-ecosystem: nuget
+    directories:
+      - /tests/c/Monero.Native.CTests
+      - /tests/csharp/Monero.Native.Unit.Tests
+      - /tests/csharp/Monero.Native.Integration.Tests
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: Monero.Native
+    commit-message:
+      prefix: dotnet
+
+  # the dependencies of the Dart package
+  - package-ecosystem: pub
+    directory: /packaging/dart
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: packaging
