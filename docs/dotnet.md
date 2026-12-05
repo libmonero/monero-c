@@ -25,7 +25,7 @@ For native CMake support in Rider, open the repository's [`CMakeLists.txt`](../C
 
 ## Publish a release
 
-[`RELEASING.md`](../RELEASING.md) describes it: the version in [`Version.props`](../packaging/dotnet-core/Version.props), the tag, the draft GitHub release that CI makes with the package, and the push of the package to nuget.org and to GitHub Packages when the draft is published. No API key is created or stored.
+[`RELEASING.md`](../RELEASING.md) describes it: the version in [`Version.props`](../packaging/dotnet-core/Version.props), the tag, the draft GitHub release that CI makes with the package, and the push of the package to GitHub Packages when the draft is published (the push to nuget.org is off for now). No API key is created or stored.
 
 ## Install from GitHub Packages
 

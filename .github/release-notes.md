@@ -3,7 +3,7 @@
 | For | File |
 | --- | --- |
 | The native library of a platform | `monero-c-<version>-<platform>.tar.gz` (`.zip` for Windows), with `<platform>` one of `linux-x86_64`, `linux-arm64`, `mac-x86_64`, `mac-arm64`, `windows`, `android-arm64`, `android-x86_64`: the library, libusb where it has one, the public headers and the licenses |
-| .NET | `Monero.Native.<version>.nupkg`, also on nuget.org and GitHub Packages |
+| .NET | `Monero.Native.<version>.nupkg`, also on GitHub Packages |
 | Android | `monero-native-android-<version>.aar` |
 | The JVM | `monero-native-jvm-<version>.jar` |
 | Dart | `monero_native-<version>.tar.gz` |

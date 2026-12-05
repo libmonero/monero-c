@@ -2,7 +2,7 @@
 
 A release is a tag `v<version>` on a commit of `main`. CI builds the libraries and the packages (the NuGet package `Monero.Native`, and the ones
 for Android, the JVM, Dart, Linux and Apple) for that tag and collects them in a draft GitHub release. Publishing the draft pushes the NuGet
-package to nuget.org and to the GitHub Packages registry of the organization. The other packages are files of the release for now.
+package to the GitHub Packages registry of the organization (the push to nuget.org is off for now: nuget.org does not let the organization publish it). The other packages are files of the release for now.
 
 ## Versions
 
@@ -50,8 +50,8 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 
    Nothing is public yet. If the run fails, delete the draft and the tag, fix it and tag again.
 5. Download the draft, check the checksums and try the package, then **publish** the release. Publishing runs `publish-nuget.yml`, which pushes
-   the package of the release to nuget.org and to GitHub Packages. The two jobs are independent: one registry that refuses the package
-   doesn't stop the other.
+   the package of the release to GitHub Packages. The job that pushes it to nuget.org is commented out for now, because nuget.org does not let the
+   organization publish the package; when it is on again, the two jobs are independent: one registry that refuses the package doesn't stop the other.
 6. In the projects that use the package, such as monero-csharp, move the submodule to the tagged commit and set their
    `MoneroNativeVersion` to the new version.
 
