@@ -1,6 +1,6 @@
 # Called by build.yml for a tag v*: collects what the Build workflow made into a draft GitHub release, with the library of each platform and the
-# packages. Nothing is published from here. Publishing the draft by hand runs publish-nuget.yml, which pushes the package to nuget.org
-# and to GitHub Packages
+# packages. Nothing is published from here. Publishing the draft by hand runs publish-nuget.yml, which pushes the package to GitHub Packages
+# (the push to nuget.org is off for now)
 name: Release
 
 on:
@@ -15,14 +15,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: write
-      actions: read
-      attestations: write
-      id-token: write
+      contents: write # Creates the draft GitHub release.
+      actions: read # Checks test runs and downloads build artifacts.
+      attestations: write # Publishes build provenance attestations.
+      id-token: write # Requests an OIDC token for provenance attestations.
 
     steps:
+      # with the submodules: the archive that GitHub attaches to a release is a git archive of the tag, with none of them, and the library does not build
+      # without monero-cpp and monero-project
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
 
       - name: Read the version
         run: |
@@ -63,6 +68,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y binutils-aarch64-linux-gnu llvm
 
+      # the same tree gives the same bytes: sorted, with the time of the commit and no owner or name of the file in the gzip header
+      - name: Pack the source with its submodules
+        run: |
+          mkdir -p release
+          prefix="monero-c-$VERSION"
+          git ls-files --recurse-submodules -z \
+            | tar --null -T - --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner \
+                --transform "flags=rSH;s,^,$prefix/," -cf - \
+            | gzip -n > "release/$prefix.tar.gz"
+
       - name: Pack the libraries of each platform
         run: |
           mkdir -p release
@@ -72,20 +87,27 @@ jobs:
           done
           # the Dart package has the checksums of the archives above, so it comes after them
           bash packaging/dart/build.sh "$VERSION" release
-          (cd release && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd release && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Attest release artifacts
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: release/*
 
-      - name: Take the notes from the changelog
+      - name: Take the notes from the changelog and add the guide to the files
         run: |
           awk -v v="$VERSION" '/^## /{ if (found) exit; if ($0 == "## " v || index($0, "## " v " ") == 1) { found = 1; next } } found' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+          # what is the same in every release: which file is for what, and how to check it
+          printf '\n' >> notes.md
+          cat .github/release-notes.md >> notes.md
 
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag $PRERELEASE --title "$VERSION" --notes-file notes.md
+          prerelease_args=()
+          if [ -n "${PRERELEASE:-}" ]; then
+            prerelease_args+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" release/* --draft --verify-tag "${prerelease_args[@]}" --title "$VERSION" --notes-file notes.md

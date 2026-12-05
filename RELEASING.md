@@ -2,7 +2,7 @@
 
 A release is a tag `v<version>` on a commit of `main`. CI builds the libraries and the packages (the NuGet package `Monero.Native`, and the ones
 for Android, the JVM, Dart, Linux and Apple) for that tag and collects them in a draft GitHub release. Publishing the draft pushes the NuGet
-package to nuget.org and to the GitHub Packages registry of the organization. The other packages are files of the release for now.
+package to the GitHub Packages registry of the organization (the push to nuget.org is off for now: nuget.org does not let the organization publish it). The other packages are files of the release for now.
 
 ## Versions
 
@@ -25,7 +25,7 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 ## Make a release
 
 1. In a branch, set `MoneroNativeVersion` and `version` in `packaging/dart/pubspec.yaml`, set the ABI version in the three places above, and add a section `## <version> (<date>)` to
-   [`CHANGELOG.md`](CHANGELOG.md). The release notes are that section, so write what a user of the library has to know.
+   [`CHANGELOG.md`](CHANGELOG.md). The release notes are that section, followed by [`.github/release-notes.md`](.github/release-notes.md), which says which file is for what and how to verify a download and is the same for every release. Write in the section what a user of the library has to know.
 2. Merge the branch to `main` and wait for Build, Unit tests and Integration tests to pass on the merge commit. The release refuses a commit
    whose Unit tests or Integration tests workflow has no successful run, because they don't run on tags.
 3. Tag that commit on `libmonero/monero-c` and push the tag:
@@ -41,6 +41,7 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
      `android-arm64` and `android-x86_64`, each with the library, libusb where it has one, the public headers and the licenses. The Dart
      package downloads these, so they have to stay in the release under these names,
    * the NuGet package `Monero.Native.<version>.nupkg`,
+   * `monero-c-<version>.tar.gz`, the source with its submodules (the "Source code" archives of GitHub have none of them), the same bytes for the same commit,
    * `monero-native-android-<version>.aar` and `monero-native-jvm-<version>.jar`, each with its `.pom`,
    * `monero_native-<version>.tar.gz`, the Dart package with the checksums of the archives above, ready for `dart pub publish`,
    * `MoneroC-<version>.xcframework.zip`, whose SHA-256 is the checksum of a Swift `binaryTarget`,
@@ -49,8 +50,8 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 
    Nothing is public yet. If the run fails, delete the draft and the tag, fix it and tag again.
 5. Download the draft, check the checksums and try the package, then **publish** the release. Publishing runs `publish-nuget.yml`, which pushes
-   the package of the release to nuget.org and to GitHub Packages. The two jobs are independent: one registry that refuses the package
-   doesn't stop the other.
+   the package of the release to GitHub Packages. The job that pushes it to nuget.org is commented out for now, because nuget.org does not let the
+   organization publish the package; when it is on again, the two jobs are independent: one registry that refuses the package doesn't stop the other.
 6. In the projects that use the package, such as monero-csharp, move the submodule to the tagged commit and set their
    `MoneroNativeVersion` to the new version.
 

@@ -1,0 +1,181 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // the library in build/, with one job at a time (JOBS of the Makefile). The first build takes hours, the next ones only what changed
+            "label": "build: monero-c",
+            "detail": "build monero-c",
+            "type": "shell",
+            "command": "make release",
+            "group": { "kind": "build", "isDefault": true },
+            // its button of the status bar, as the other ones, is of .vscode/extensions/status-bar-buttons
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            // the library and the tests in build/, which the tests run on
+            "label": "build: monero-c (with tests)",
+            "type": "shell",
+            "command": "BUILD_DIR=build ./bin/build_libmonero_c.sh -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            // the library with the symbols and no optimization, for the debugger, in build-debug/
+            "label": "build: monero-c (debug)",
+            "type": "shell",
+            "command": "make debug",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            // the library and the tests with the symbols and no optimization, in build-debug/: the ones that the launch configurations debug
+            "label": "build: monero-c (debug, with tests)",
+            "type": "shell",
+            "command": "BUILD_DIR=build-debug ./bin/build_libmonero_c.sh -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            // what the integration tests need to be debugged: the debug build with the tests, and the regtest network
+            "label": "tests: build (debug) and setup docker",
+            "dependsOn": ["build: monero-c (debug, with tests)", "tests: setup docker"],
+            "dependsOrder": "sequence",
+            "problemMatcher": []
+        },
+        {
+            "label": "tests: unit",
+            "type": "shell",
+            "command": "make unit-test",
+            "dependsOn": ["build: monero-c (with tests)"],
+            "group": "test",
+            // each check that fails is an error of Problems, in the counter of the status bar
+            "problemMatcher": {
+                "owner": "monero-c-tests",
+                "source": "tests",
+                "fileLocation": ["autodetect", "${workspaceFolder}"],
+                "severity": "error",
+                "pattern": { "regexp": "^FAIL (.+?):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+            }
+        },
+        {
+            // as in CI: with ASan and UBSan, in build-sanitizers/
+            "label": "tests: unit (sanitizers)",
+            "type": "shell",
+            "command": "make sanitizers",
+            "group": "test",
+            "problemMatcher": [{
+                "owner": "monero-c-tests",
+                "source": "tests",
+                "fileLocation": ["autodetect", "${workspaceFolder}"],
+                "severity": "error",
+                "pattern": { "regexp": "^FAIL (.+?):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+            }, "$gcc"]
+        },
+        {
+            // as in CI: with gcov, in build-coverage/; the report is in build-coverage/coverage_html, and needs lcov
+            "label": "tests: unit (coverage)",
+            "type": "shell",
+            "command": "make coverage && make coverage-report",
+            "group": "test",
+            "problemMatcher": [{
+                "owner": "monero-c-tests",
+                "source": "tests",
+                "fileLocation": ["autodetect", "${workspaceFolder}"],
+                "severity": "error",
+                "pattern": { "regexp": "^FAIL (.+?):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+            }, "$gcc"]
+        },
+        {
+            // the regtest node and the wallet RPC server of the integration tests, which answer when the task ends
+            "label": "tests: setup docker",
+            "type": "shell",
+            "command": "docker compose -f tests/c/integration/docker-compose.yml up -d && for _ in $(seq 1 60); do curl -fsS -m 5 -X POST http://127.0.0.1:18081/json_rpc -d '{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_block_count\"}' | grep -q '\"count\"' && curl -fsS -m 5 -X POST http://127.0.0.1:18082/json_rpc -d '{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"method\":\"get_version\"}' | grep -q '\"version\"' && exit 0; sleep 2; done; echo 'the regtest network did not answer'; exit 1",
+            "problemMatcher": []
+        },
+        {
+            "label": "tests: stop docker",
+            "type": "shell",
+            "command": "docker compose -f tests/c/integration/docker-compose.yml down -v",
+            "problemMatcher": []
+        },
+        {
+            // against the regtest network, which it starts: stop it with "tests: stop docker"
+            "label": "tests: integration",
+            "type": "shell",
+            "command": "make integration-test",
+            "dependsOn": ["build: monero-c (with tests)", "tests: setup docker"],
+            "dependsOrder": "sequence",
+            "group": "test",
+            "options": {
+                "env": {
+                    "MONERO_C_TEST_DAEMON_URI": "http://127.0.0.1:18081",
+                    "MONERO_C_TEST_WALLET_RPC_URI": "http://127.0.0.1:18082"
+                }
+            },
+            "problemMatcher": {
+                "owner": "monero-c-tests",
+                "source": "tests",
+                "fileLocation": ["autodetect", "${workspaceFolder}"],
+                "severity": "error",
+                "pattern": { "regexp": "^FAIL (.+?):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+            }
+        },
+        {
+            // actionlint and zizmor, with the versions of .github/workflows/lint-workflows.yml
+            "label": "lint: workflows",
+            "type": "shell",
+            "command": "./bin/lint_workflows.sh",
+            // the links of zizmor in the names of its rules would be in the lines that the matcher reads
+            "options": { "env": { "ZIZMOR_RENDER_LINKS": "never" } },
+            // each finding is a problem of Problems, at its line
+            "problemMatcher": [
+                {
+                    "owner": "actionlint",
+                    "source": "actionlint",
+                    "fileLocation": ["relative", "${workspaceFolder}"],
+                    "severity": "error",
+                    "pattern": { "regexp": "^(\\.github/.+\\.ya?ml):(\\d+):(\\d+): (.+)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+                },
+                {
+                    "owner": "zizmor",
+                    "source": "zizmor",
+                    "fileLocation": ["relative", "${workspaceFolder}"],
+                    "severity": "info",
+                    "pattern": [
+                        { "regexp": "^(error|warning|info|help)\\[([^\\]]+)\\]: (.+)$", "severity": 1, "code": 2, "message": 3 },
+                        { "regexp": "^\\s*--> (.+):(\\d+):(\\d+)$", "file": 1, "line": 2, "column": 3 }
+                    ]
+                }
+            ]
+        },
+        {
+            // codespell on the files of git, with the version of .github/workflows/spelling.yml
+            "label": "lint: spelling",
+            "type": "shell",
+            "command": "./bin/check_spelling.sh",
+            "problemMatcher": {
+                "owner": "codespell",
+                "source": "codespell",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": { "regexp": "^(.+):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+            }
+        },
+        {
+            // lychee on the links to the web of the docs, the header and the READMEs, with the version of .github/workflows/links.yml
+            "label": "lint: links",
+            "type": "shell",
+            // -vv shows where each redirect goes, and a line for each link too: grep leaves out the ones that were excluded, the ones that are
+            // fine and the debug. tee keeps a copy of the output for the popups, and pipefail the exit code of the check
+            "command": "set -o pipefail; mkdir -p .cache && ./bin/check_links.sh -vv 2>&1 | tee .cache/lint-links.log | grep -v -E '^\\[EXCLUDED\\]|^ *\\[DEBUG\\]|^ *\\[200\\] [^|]*$'",
+            // each broken link is an error of Problems, at its line, and a popup of .vscode/extensions/status-bar-buttons, which finds them by
+            // their "source"
+            "problemMatcher": {
+                "owner": "lychee",
+                "source": "lychee",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "severity": "error",
+                "pattern": [
+                    { "regexp": "^\\[(.+)\\]:$", "file": 1 },
+                    { "regexp": "^\\s*(\\[\\w+\\] \\S+) \\(at (\\d+):(\\d+)\\)", "message": 1, "line": 2, "column": 3, "loop": true }
+                ]
+            }
+        }
+    ]
+}

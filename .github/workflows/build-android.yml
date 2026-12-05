@@ -13,10 +13,22 @@ jobs:
     name: ${{ matrix.arch }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    # actions: write for the replacement of the ccache, which only main saves
+    permissions:
+      contents: read
+      actions: write # Allows replacing the ccache entry saved by main.
 
     env:
       # the NDK of the runner image changes with the image, so this one is installed
       NDK_VERSION: 30.0.16248370
+      TARGET_ARCH: ${{ matrix.arch }}
+      ANDROID_ABI: ${{ matrix.abi }}
+      ANDROID_API: ${{ matrix.api }}
+      OPENSSL_TARGET: ${{ matrix.openssl }}
+      ANDROID_TRIPLE: ${{ matrix.triple }}
+      BOOST_ARCH: ${{ matrix.boost_arch }}
+      MARCH: ${{ matrix.march }}
+      EXPECTED_ARCH: ${{ matrix.filearch }}
       # where the dependencies are installed, and where the toolchain of cmake looks for them
       PREFIX: ${{ github.workspace }}/android-prefix
       # the compilers of the NDK, for the dependencies that are built with autotools and with Boost.Build
@@ -57,6 +69,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           submodules: recursive
 
       - name: Install ccache
@@ -68,7 +81,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
-          key: ccache-${{ matrix.arch }}-${{ github.run_id }}
+          key: ccache-${{ matrix.arch }}
+          # the entries that were saved with the id of a run, before one entry was kept
           restore-keys: |
             ccache-${{ matrix.arch }}-
 
@@ -82,15 +96,17 @@ jobs:
           ndk="$ANDROID_HOME/ndk/$NDK_VERSION"
           echo "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
           # openssl finds the NDK with this one
-          echo "ANDROID_NDK_ROOT=$ndk" >> "$GITHUB_ENV"
           flags="-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2 -fstack-clash-protection"
-          if [ "${{ matrix.arch }}" = "android-x86_64" ]; then
+          if [ "$TARGET_ARCH" = "android-x86_64" ]; then
             flags="$flags -fcf-protection=full"
           fi
-          echo "CFLAGS=-I$PREFIX/include $flags" >> "$GITHUB_ENV"
-          echo "CXXFLAGS=-I$PREFIX/include $flags -D_GLIBCXX_ASSERTIONS" >> "$GITHUB_ENV"
-          # the arguments that the projects built with cmake share: the dependencies are found in the prefix only, and the headers there are on the path
-          echo "CMAKE_ANDROID=-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake -DANDROID_ABI=${{ matrix.abi }} -DANDROID_PLATFORM=android-${{ matrix.api }} -DANDROID_STL=c++_static -DCMAKE_FIND_ROOT_PATH=$PREFIX -DCMAKE_C_FLAGS=-I$PREFIX/include -DCMAKE_CXX_FLAGS=-I$PREFIX/include" >> "$GITHUB_ENV"
+          {
+            echo "ANDROID_NDK_ROOT=$ndk"
+            echo "CFLAGS=-I$PREFIX/include $flags"
+            echo "CXXFLAGS=-I$PREFIX/include $flags -D_GLIBCXX_ASSERTIONS"
+            # the arguments that the projects built with cmake share: the dependencies are found in the prefix only, and the headers there are on the path
+            echo "CMAKE_ANDROID=-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake -DANDROID_ABI=$ANDROID_ABI -DANDROID_PLATFORM=android-$ANDROID_API -DANDROID_STL=c++_static -DCMAKE_FIND_ROOT_PATH=$PREFIX -DCMAKE_C_FLAGS=-I$PREFIX/include -DCMAKE_CXX_FLAGS=-I$PREFIX/include"
+          } >> "$GITHUB_ENV"
 
       - name: Install openssl
         run: |
@@ -99,7 +115,7 @@ jobs:
           echo "a8c0d28a529ca480f9f36cf5792e2cd21984552a3c8e4aa11a24aa31aeac98e8  openssl-3.5.7.tar.gz" | sha256sum -c
           tar xzf openssl-3.5.7.tar.gz
           cd openssl-3.5.7
-          ./Configure ${{ matrix.openssl }} -D__ANDROID_API__=${{ matrix.api }} --prefix="$PREFIX" --libdir=lib no-shared no-tests no-docs -fPIC
+          ./Configure "$OPENSSL_TARGET" -D__ANDROID_API__="$ANDROID_API" --prefix="$PREFIX" --libdir=lib no-shared no-tests no-docs -fPIC
           # Configure looks for the clang of the NDK by its name, so ccache goes in when it is made
           make -j3 CC="ccache $CC"
           make install_sw
@@ -112,7 +128,7 @@ jobs:
           echo "45c98ae1e9b5127325d25186cf8c511fa814078e9efeae7987a574b482b79b3d  expat-2.7.1.tar.bz2" | sha256sum -c
           tar -xf expat-2.7.1.tar.bz2
           cd expat-2.7.1
-          ./configure --host=${{ matrix.triple }} --prefix="$PREFIX" --enable-static --disable-shared --with-pic --without-docbook --without-examples --without-tests
+          ./configure --host="$ANDROID_TRIPLE" --prefix="$PREFIX" --enable-static --disable-shared --with-pic --without-docbook --without-examples --without-tests
           make -j3
           make install
 
@@ -124,7 +140,7 @@ jobs:
           echo "c5dd1bdef5d5685b2cedb749158dd152c52d44f65529a34ac15cd88d4b1b3d43  unbound-1.22.0.tar.gz" | sha256sum -c
           tar xzf unbound-1.22.0.tar.gz
           cd unbound-1.22.0
-          ./configure --host=${{ matrix.triple }} --prefix="$PREFIX" --with-libexpat="$PREFIX" --with-ssl="$PREFIX" --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --without-pythonmodule --without-pyunbound
+          ./configure --host="$ANDROID_TRIPLE" --prefix="$PREFIX" --with-libexpat="$PREFIX" --with-ssl="$PREFIX" --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --without-pythonmodule --without-pyunbound
           make -j3
           make install
 
@@ -136,7 +152,7 @@ jobs:
           echo "ebb65ef6ca439333c2bb41a0c1990587288da07f6c7fd07cb3a18cc18d30ce19  libsodium-1.0.20.tar.gz" | sha256sum -c
           tar xzf libsodium-1.0.20.tar.gz
           cd libsodium-1.0.20
-          ./configure --host=${{ matrix.triple }} --prefix="$PREFIX" --enable-static --disable-shared --with-pic
+          ./configure --host="$ANDROID_TRIPLE" --prefix="$PREFIX" --enable-static --disable-shared --with-pic
           make -j3
           make install
 
@@ -147,6 +163,8 @@ jobs:
           echo "6653ef5910f17954861fe72332e68b03ca6e4d9c7160eb3a8de5a5a913bfab43  zeromq-4.3.5.tar.gz" | sha256sum -c
           tar xzf zeromq-4.3.5.tar.gz
           cd zeromq-4.3.5
+          # CMAKE_ANDROID and CMAKE_CCACHE contain multiple CMake arguments.
+          # shellcheck disable=SC2086
           cmake -B build $CMAKE_ANDROID $CMAKE_CCACHE -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX="$PREFIX" -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DZMQ_BUILD_TESTS=OFF -DWITH_LIBSODIUM=OFF -DWITH_LIBBSD=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_DRAFTS=OFF -DENABLE_CPACK=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5
           cmake --build build -j3
           cmake --install build
@@ -172,7 +190,7 @@ jobs:
           # b2 runs on the runner, so it is built with the compiler of the runner and not the one of the NDK
           CC=cc CXX=c++ ./bootstrap.sh --with-libraries=chrono,date_time,filesystem,locale,program_options,regex,serialization,system,thread
           echo "using clang : android : ccache $CXX : <archiver>$AR <ranlib>$RANLIB ;" > user-config.jam
-          ./b2 -j3 --user-config=user-config.jam --prefix="$GITHUB_WORKSPACE/boost-install" toolset=clang-android target-os=android architecture=${{ matrix.boost_arch }} address-model=64 cxxflags="-fPIC $CXXFLAGS" cflags="-fPIC $CFLAGS" link=static runtime-link=shared boost.locale.icu=off install
+          ./b2 -j3 --user-config=user-config.jam --prefix="$GITHUB_WORKSPACE/boost-install" toolset=clang-android target-os=android architecture="$BOOST_ARCH" address-model=64 cxxflags="-fPIC $CXXFLAGS" cflags="-fPIC $CFLAGS" link=static runtime-link=shared boost.locale.icu=off install
 
       # only main saves, as it does for ccache. The cache is saved here and not at the end, so that a later failure does not lose it
       - name: Save boost
@@ -194,7 +212,8 @@ jobs:
           unset CC CXX AR RANLIB
           # BUILD_GUI_DEPS keeps -fPIE, which monero-project adds for the executables of Android, out of a shared library.
           # STACK_TRACE is off by itself on ARM, but on x86_64 monero-project finds a libunwind that does not build with the c++ library of the NDK
-          cmake $CMAKE_ANDROID -DSTATIC=ON -DBUILD_64=ON -DARCH="${{ matrix.march }}" -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DUSE_READLINE=OFF -DBUILD_GUI_DEPS=ON -DSTACK_TRACE=OFF -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
+          # shellcheck disable=SC2086
+          cmake $CMAKE_ANDROID -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DUSE_READLINE=OFF -DBUILD_GUI_DEPS=ON -DSTACK_TRACE=OFF -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 
@@ -203,6 +222,7 @@ jobs:
           cd external/monero-cpp
           mkdir -p build
           cd build
+          # shellcheck disable=SC2086
           cmake $CMAKE_ANDROID -DSTATIC=ON -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
           cmake --build . --target monero-cpp-static -j3
           cd ../../..
@@ -212,13 +232,14 @@ jobs:
         run: |
           mkdir -p build
           cd build
+          # shellcheck disable=SC2086
           cmake $CMAKE_ANDROID -DMONERO_C_STATIC_DEPENDENCIES=ON -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
           cmake --build . -j3
           cd ..
 
       - name: Verify library
         run: |
-          file build/libmonero_c.so | grep -q '${{ matrix.filearch }}' || { echo "wrong architecture: $(file build/libmonero_c.so)"; exit 1; }
+          file build/libmonero_c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file build/libmonero_c.so)"; exit 1; }
           llvm-readelf -d build/libmonero_c.so | grep NEEDED
           # apps that target Android 15 run on devices with 16 KB pages, which map only a library that is aligned to them
           if llvm-readelf -lW build/libmonero_c.so | awk '$1 == "LOAD" { print $NF }' | grep -vx '0x4000'; then
@@ -246,12 +267,13 @@ jobs:
 
       - name: Show the ccache statistics
         if: ${{ !cancelled() }}
-        run: ccache --show-stats
+        run: ccache --show-stats | bin/job_summary.sh "ccache"
 
-      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores
+      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
+      # of the key instead of adding one per run
       - name: Save ccache
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/save-ccache
         with:
           path: .ccache
-          key: ccache-${{ matrix.arch }}-${{ github.run_id }}
+          key: ccache-${{ matrix.arch }}

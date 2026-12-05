@@ -10,7 +10,7 @@ on:
 
 permissions:
   contents: read
-  actions: read
+  actions: read # Downloads build artifacts produced by the Build workflow.
 
 concurrency:
   group: integration-tests-${{ github.event.pull_request.number || github.ref }}
@@ -36,6 +36,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download monero-c build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -99,7 +101,7 @@ jobs:
     needs: wait-build
     runs-on: ubuntu-24.04
     # gcov must match the compiler in the build artifact. This container has no docker daemon, so use the static monerod from docker-monero-rpc.
-    container: debian:12
+    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
     timeout-minutes: 60
 
     steps:
@@ -118,6 +120,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download the coverage build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -193,7 +197,7 @@ jobs:
     runs-on: ubuntu-24.04
     # the build was made in this image, at this path, and the sanitizers need the libasan of its compiler. A container job has no docker daemon,
     # so the node is the monerod of the image of docker-monero-rpc, a static binary, which skopeo reads without one
-    container: debian:12
+    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
     timeout-minutes: 60
 
     steps:
@@ -212,6 +216,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download the sanitizers build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

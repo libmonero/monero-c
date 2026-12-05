@@ -1,0 +1,70 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // gdb starts a unit test of the debug build, in build-debug/, so the breakpoints of src/ stop in the library; it needs gdb (apt install gdb)
+            "name": "C: unit test (gdb)",
+            "presentation": { "group": "1-c", "order": 1 },
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-debug/tests/c/unit/monero_c_${input:unitTest}_unit_tests",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "setupCommands": [
+                { "description": "pretty printing of the types of the standard library", "text": "-enable-pretty-printing", "ignoreFailures": true }
+            ],
+            "preLaunchTask": "build: monero-c (debug, with tests)"
+        },
+        {
+            // against the regtest network of tests/c/integration/docker-compose.yml, which the task starts: stop it with "tests: stop docker"
+            "name": "C: integration test (gdb)",
+            "presentation": { "group": "1-c", "order": 2 },
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build-debug/tests/c/integration/monero_c_${input:integrationTest}_integration_tests",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "environment": [
+                { "name": "MONERO_C_TEST_DAEMON_URI", "value": "http://127.0.0.1:18081" },
+                { "name": "MONERO_C_TEST_WALLET_RPC_URI", "value": "http://127.0.0.1:18082" }
+            ],
+            "MIMode": "gdb",
+            "setupCommands": [
+                { "description": "pretty printing of the types of the standard library", "text": "-enable-pretty-printing", "ignoreFailures": true }
+            ],
+            "preLaunchTask": "tests: build (debug) and setup docker"
+        },
+        {
+            // gdb on a program that already runs and uses the library: attaching to a process that gdb did not start needs
+            // kernel.yama.ptrace_scope=0, or gdb as root
+            "name": "C: attach to a process (gdb)",
+            "presentation": { "group": "1-c", "order": 3 },
+            "type": "cppdbg",
+            "request": "attach",
+            "program": "${workspaceFolder}/build-debug/libmonero_c.so",
+            "processId": "${command:pickProcess}",
+            "MIMode": "gdb",
+            "setupCommands": [
+                { "description": "pretty printing of the types of the standard library", "text": "-enable-pretty-printing", "ignoreFailures": true }
+            ]
+        }
+    ],
+    "inputs": [
+        {
+            // the tests of UNIT_TESTS of the Makefile
+            "id": "unitTest",
+            "type": "pickString",
+            "description": "the unit test to debug",
+            "options": ["utils", "daemon", "wallet", "wallet_keys", "wallet_offline", "wallet_multisig", "rpc_connection", "abi", "arguments", "fuzz", "threads", "cpp"],
+            "default": "wallet"
+        },
+        {
+            "id": "integrationTest",
+            "type": "pickString",
+            "description": "the integration test to debug",
+            "options": ["daemon", "wallet"],
+            "default": "wallet"
+        }
+    ]
+}

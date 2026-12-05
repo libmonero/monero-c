@@ -159,7 +159,7 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
 3. Update packages: `pacman -Syu` and confirm at prompts.
 4. Relaunch MSYS2 (if necessary) and install dependencies:
    ```
-   pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-openssl mingw-w64-x86_64-zeromq mingw-w64-x86_64-libsodium mingw-w64-x86_64-unbound mingw-w64-x86_64-protobuf mingw-w64-x86_64-expat mingw-w64-x86_64-ntldd git make gettext base-devel autoconf automake libtool wget
+   pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-protobuf mingw-w64-x86_64-expat mingw-w64-x86_64-ntldd git make gettext base-devel autoconf automake libtool wget
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
    pacman -U mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
@@ -167,6 +167,26 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    pacman -U mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
    ```
    Install boost and boost-libs together from files: boost depends on boost-libs without a version, so `pacman` would take the newest boost-libs otherwise.
+   monero-project does not build with OpenSSL 4, which the MINGW64 repository has now, and the repository dropped unbound. Install OpenSSL 3.6.5 and
+   unbound from its archive, with ldns and the packages that run with that OpenSSL (curl, libarchive, hiredis, libssh2 and ngtcp2), which were rebuilt
+   for OpenSSL 4 and do not start with 3 otherwise:
+   ```
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
+   pacman -U mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
+   ```
+   The MINGW64 repository doesn't have zeromq and libsodium anymore either, so install the last versions from its archive:
+   ```
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
+   wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
+   pacman -U mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
+   ```
 5. Build hidapi 0.14.0, which the MINGW64 repository of MSYS2 doesn't have anymore, and libusb 1.0.27:
    ```
    wget https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
@@ -210,6 +230,10 @@ Some of the unit tests look for crashes and leaks instead of checking a feature,
 - `monero_c_arguments_unit_tests` calls every exported function with a NULL in each pointer, one at a time, and then once with plausible arguments, once with the largest numbers and once with long texts, on a full wallet, a keys wallet, a closed wallet, an RPC wallet, a daemon and a connection. It checks that the NULL of a required pointer is refused with `<name> must not be null` and that a failed call resets its outputs. Its list of functions, `tests/c/unit/monero_c_arguments_table.h`, comes from the headers: `python3 tests/c/generator/generate_argument_tests.py` writes it, and CI fails when it is out of date, so a new function can't miss the test.
 - `monero_c_fuzz_unit_tests` gives each function that reads JSON, hex or binary a few hundred mutations of a valid input: a number at the edge of its type, a value of the wrong type, text that stops in the middle, a size that is too large. The generator has a fixed seed, so a failure happens again. `MONERO_C_FUZZ_SEED` and `MONERO_C_FUZZ_ITERATIONS` change the run, and `MONERO_C_FUZZ_VERBOSE` prints each input before its call, so the last line is the input of a crash.
 - `monero_c_threads_unit_tests` calls the functions from several threads, with wallets of their own and with the connection and the daemon that the headers say can be shared.
+
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the form of a commit and of a pull request, what CI checks and the commands to run before a pull request. [docs/ci-ccache.md](docs/ci-ccache.md) explains the cache of the builds, and [RELEASING.md](RELEASING.md) how a release is made.
 
 ## Related projects
 

@@ -1,0 +1,12 @@
+{
+    "name": "monero-c-status-bar-buttons",
+    "displayName": "monero-c: status bar buttons",
+    "description": "Buttons of the status bar that wait for each other: build, unit and integration tests, regtest network of docker and lint, with popups of what they find and of the end of the builds",
+    "publisher": "libmonero",
+    "version": "0.0.1",
+    "private": true,
+    "engines": { "vscode": "^1.89.0" },
+    "main": "./extension.js",
+    "activationEvents": ["workspaceContains:bin/lint_workflows.sh"],
+    "extensionKind": ["workspace"]
+}

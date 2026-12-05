@@ -1,32 +1,69 @@
 name: Docs
 
-# Builds the docs after the integration tests of main, and publishes them with the coverage report. A pull request has no docs: this workflow runs with the
-# token of the repository, and actions/checkout refuses to check out the code of a fork in it
+# Builds the docs after the integration tests of main, and publishes them with the coverage report. It starts with the push to main, next to the test
+# workflows, and waits for the Integration tests run of the same commit: a workflow_run that checks out the code of the run that started it is
+# what a fork could use to run its code with the token of the repository. A pull request has no docs
 on:
-  workflow_run:
-    workflows:
-      - Integration tests
-    types:
-      - completed
+  push:
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
-  actions: read
+  actions: read # Finds and downloads coverage artifacts from integration tests.
 
 jobs:
+  wait-tests:
+    name: Wait for the Integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    outputs:
+      run-id: ${{ steps.wait.outputs.run-id }}
+    steps:
+      # a manual run has no tests to wait for, and publishes the docs without the coverage report
+      - name: Wait for the Integration tests run of this commit
+        id: wait
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          RUN_ID=""
+          for _ in $(seq 1 30); do
+            RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/integration-tests.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" --jq '.workflow_runs[0].id // empty' || true)
+            if [ -n "$RUN_ID" ]; then break; fi
+            sleep 20
+          done
+          if [ -z "$RUN_ID" ]; then echo "no Integration tests run for $GITHUB_SHA"; exit 1; fi
+          echo "Waiting for $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
+          # the same pause as wait-build.yml, which shares the requests of the token with this job
+          for _ in $(seq 1 10); do
+            gh run watch "$RUN_ID" --interval 180 > /dev/null && break
+            sleep 60
+          done
+          RESULT=$(gh run view "$RUN_ID" --json status,conclusion --jq 'if .status == "completed" then .conclusion else .status end')
+          if [ "$RESULT" != "success" ]; then
+            echo "Integration tests run $RUN_ID did not succeed: $RESULT"; exit 1
+          fi
+          echo "run-id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
   build:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    name: Build the docs
+    needs: wait-tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
-      actions: read
+      actions: read # Downloads the coverage artifact produced by integration tests.
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
 
       - name: Install Doxygen
         run: |
@@ -45,13 +82,14 @@ jobs:
 
       - name: Download coverage report
         id: coverage
+        if: needs.wait-tests.outputs.run-id != ''
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-reports
           path: coverage-reports
           github-token: ${{ github.token }}
-          run-id: ${{ github.event.workflow_run.id || github.run_id }}
+          run-id: ${{ needs.wait-tests.outputs.run-id }}
 
       - name: Add coverage report to the docs
         if: steps.coverage.outcome == 'success'
@@ -65,15 +103,14 @@ jobs:
           path: docs/html
 
   deploy:
+    name: Deploy to GitHub Pages
     needs: build
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: read
-      actions: read
-      pages: write
-      id-token: write
+      pages: write # Publishes the generated site to GitHub Pages.
+      id-token: write # Requests the OIDC token required by the Pages deployment action.
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

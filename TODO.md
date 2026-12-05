@@ -42,7 +42,9 @@ The core of `monero_wallet` is in `src/wallet/`: creation from random seed, seed
 
 ## CI
 
-- [ ] **monero-c: pin the other MSYS2 libraries of the Windows build.** boost and boost-libs 1.87.0 are installed from files, but openssl, protobuf, zeromq, unbound and libsodium come from the MSYS2 repository at whatever version it has that day, and they are linked into `libmonero_c.dll`. hidapi 0.14.0 and libusb 1.0.27 are built from tarballs that the build checks against a sha256. The build prints their versions at the end of the boost step. Pin them the same way, with a package file and its sha256, or keep the printed list as the record of what shipped.
+- [ ] **monero-c: pin the rest of the MSYS2 packages of the Windows build.** `bin/msys2_pins.txt` pins boost and boost-libs 1.87.0, ICU 76.1, OpenSSL 3.6.5 with unbound, ldns, curl, libarchive, hiredis, libssh2 and ngtcp2, zeromq and libsodium, each with its sha256. protobuf, expat and the toolchain (gcc, cmake, ccache) still come from the MSYS2 repository at whatever version it has that day, and protobuf is linked into `libmonero_c.dll`. hidapi 0.14.0 and libusb 1.0.27 are built from tarballs that the build checks against a sha256. The build prints the versions of the packages in the summary of the job. Pin protobuf the same way, with a package file and its sha256, or keep the printed list as the record of what shipped.
+- [ ] **monero-c: turn the push to nuget.org on again.** The job `nuget` of `publish-nuget.yml` is commented out, because nuget.org does not let the organization publish the package. When it does, remove the `#` of the job, and put back the mentions of nuget.org in `RELEASING.md`, `docs/dotnet.md`, `.github/release-notes.md` and the header of `release.yml`.
+- [ ] **monero-c: take the old keys out of the restore of the ccache.** The builds restore `ccache-<name>-` as a fallback, for the entries that were saved with the id of a run in the key. Once the caches of the repository have none of those, remove `restore-keys` from the four build workflows, and the sentence about it in `docs/ci-ccache.md`.
 
 ## .NET packages
 
