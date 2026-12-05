@@ -41,6 +41,7 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
      `android-arm64` and `android-x86_64`, each with the library, libusb where it has one, the public headers and the licenses. The Dart
      package downloads these, so they have to stay in the release under these names,
    * the NuGet package `Monero.Native.<version>.nupkg`,
+   * `monero-c-<version>.tar.gz`, the source with its submodules (the "Source code" archives of GitHub have none of them), the same bytes for the same commit,
    * `monero-native-android-<version>.aar` and `monero-native-jvm-<version>.jar`, each with its `.pom`,
    * `monero_native-<version>.tar.gz`, the Dart package with the checksums of the archives above, ready for `dart pub publish`,
    * `MoneroC-<version>.xcframework.zip`, whose SHA-256 is the checksum of a Swift `binaryTarget`,

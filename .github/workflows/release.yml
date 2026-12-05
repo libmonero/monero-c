@@ -21,10 +21,13 @@ jobs:
       id-token: write
 
     steps:
+      # with the submodules: the archive that GitHub attaches to a release is a git archive of the tag, with none of them, and the library does not build
+      # without monero-cpp and monero-project
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: recursive
 
       - name: Read the version
         run: |
@@ -64,6 +67,16 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y binutils-aarch64-linux-gnu llvm
+
+      # the same tree gives the same bytes: sorted, with the time of the commit and no owner or name of the file in the gzip header
+      - name: Pack the source with its submodules
+        run: |
+          mkdir -p release
+          prefix="monero-c-$VERSION"
+          git ls-files --recurse-submodules -z \
+            | tar --null -T - --sort=name --mtime="@$(git log -1 --format=%ct)" --owner=0 --group=0 --numeric-owner \
+                --transform "flags=rSH;s,^,$prefix/," -cf - \
+            | gzip -n > "release/$prefix.tar.gz"
 
       - name: Pack the libraries of each platform
         run: |
