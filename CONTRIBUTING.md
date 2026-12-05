@@ -49,7 +49,7 @@ what it does.
 | Codacy | the end of each run of Integration tests | sends the coverage to Codacy |
 
 Unit tests and Integration tests start next to Build and wait for it (`wait-build.yml`), so a pull request shows them as pending while the
-libraries are built. The checks are not required by GitHub: a maintainer merges a pull request once they pass.
+libraries are built. The checks are not required by GitHub: a maintainer merges a pull request once they pass. The cache of the builds is explained in [docs/ci-ccache.md](docs/ci-ccache.md), and a release in [RELEASING.md](RELEASING.md).
 
 ## Making a change to the ABI
 

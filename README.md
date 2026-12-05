@@ -231,6 +231,10 @@ Some of the unit tests look for crashes and leaks instead of checking a feature,
 - `monero_c_fuzz_unit_tests` gives each function that reads JSON, hex or binary a few hundred mutations of a valid input: a number at the edge of its type, a value of the wrong type, text that stops in the middle, a size that is too large. The generator has a fixed seed, so a failure happens again. `MONERO_C_FUZZ_SEED` and `MONERO_C_FUZZ_ITERATIONS` change the run, and `MONERO_C_FUZZ_VERBOSE` prints each input before its call, so the last line is the input of a crash.
 - `monero_c_threads_unit_tests` calls the functions from several threads, with wallets of their own and with the connection and the daemon that the headers say can be shared.
 
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the form of a commit and of a pull request, what CI checks and the commands to run before a pull request. [docs/ci-ccache.md](docs/ci-ccache.md) explains the cache of the builds, and [RELEASING.md](RELEASING.md) how a release is made.
+
 ## Related projects
 
 * [monero-cpp](https://github.com/woodser/monero-cpp)
