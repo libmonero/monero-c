@@ -94,10 +94,13 @@ jobs:
         with:
           subject-path: release/*
 
-      - name: Take the notes from the changelog
+      - name: Take the notes from the changelog and add the guide to the files
         run: |
           awk -v v="$VERSION" '/^## /{ if (found) exit; if ($0 == "## " v || index($0, "## " v " ") == 1) { found = 1; next } } found' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+          # what is the same in every release: which file is for what, and how to check it
+          printf '\n' >> notes.md
+          cat .github/release-notes.md >> notes.md
 
       - name: Create the draft release
         env:
