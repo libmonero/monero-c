@@ -14,6 +14,7 @@
         "davidanson.vscode-markdownlint",
         "actboy168.tasks",
         "redhat.vscode-yaml",
-        "ms-vscode.cpptools-themes"
+        "ms-vscode.cpptools-themes",
+        "codacy-app.codacy"
     ]
 }
