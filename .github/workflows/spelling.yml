@@ -1,7 +1,7 @@
 name: Spelling
 
 # codespell on the files of git: the docs, the docstrings of the stubs, the comments and the messages of the code and of the tests. A typo
-# fails the run; a word that is not one goes in .codespellrc. ./bin/check_spelling.sh runs the same, with the same version.
+# fails the run; accepted project terms go in cSpell.words in .vscode/settings.json. ./bin/check_spelling.sh runs the same codespell version.
 on:
   push:
     branches: [ main ]

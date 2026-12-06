@@ -146,16 +146,24 @@
             ]
         },
         {
-            // codespell on the files of git, with the version of .github/workflows/spelling.yml
+            // codespell and CSpell on the files of git
             "label": "lint: spelling",
             "type": "shell",
-            "command": "./bin/check_spelling.sh",
-            "problemMatcher": {
-                "owner": "codespell",
-                "source": "codespell",
-                "fileLocation": ["relative", "${workspaceFolder}"],
-                "pattern": { "regexp": "^(.+):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
-            }
+            "command": "./bin/check_spelling.sh; codespell_status=$?; CSPELL_VERSION=10.4.0 ./bin/check_cspell.sh; cspell_status=$?; [ \"$codespell_status\" -eq 0 ] && [ \"$cspell_status\" -eq 0 ]",
+            "problemMatcher": [
+                {
+                    "owner": "codespell",
+                    "source": "codespell",
+                    "fileLocation": ["relative", "${workspaceFolder}"],
+                    "pattern": { "regexp": "^(.+):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
+                },
+                {
+                    "owner": "cspell",
+                    "source": "cspell",
+                    "fileLocation": ["relative", "${workspaceFolder}"],
+                    "pattern": { "regexp": "^(.+):(\\d+):(\\d+) - (.+)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+                }
+            ]
         },
         {
             // lychee on the links to the web of the docs, the header and the READMEs, with the version of .github/workflows/links.yml

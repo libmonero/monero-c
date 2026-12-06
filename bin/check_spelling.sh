@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Checks the spelling of the files of git as .github/workflows/spelling.yml does, with the same codespell: its version is read from that
-# workflow, and it is kept in .cache. The words that are not typos are in .codespellrc.
+# Checks git files with codespell, using the workspace cSpell.words as its ignore list. The version is read from the spelling workflow.
 #
 #   ./bin/check_spelling.sh        reports the typos, and fails when there are some
 #   ./bin/check_spelling.sh -w     fixes the ones that have a single correction
@@ -22,8 +21,31 @@ if [ ! -x "$venv/bin/codespell" ]; then
     "$venv/bin/pip" install --quiet --disable-pip-version-check "codespell==$version"
 fi
 
+workspace_words=$(python3 - "$root/.vscode/settings.json" <<'PY'
+import json
+import re
+import sys
+
+settings_path = sys.argv[1]
+with open(settings_path, encoding="utf-8") as settings_file:
+    settings = settings_file.read()
+
+match = re.search(r'"cSpell\.words"\s*:\s*(\[[^\]]*\])', settings)
+if match is None:
+    print(f"Could not read cSpell.words from {settings_path}", file=sys.stderr)
+    sys.exit(1)
+
+words = json.loads(match.group(1))
+if not words or not all(isinstance(word, str) and "," not in word for word in words):
+    print(f"cSpell.words must contain comma-free words in {settings_path}", file=sys.stderr)
+    sys.exit(1)
+
+print(",".join(words))
+PY
+)
+
 # the files of git, without the submodules, whose entries are folders, and without what the build and the tests leave around
 cd "$root"
-git ls-files -z | grep -zv '^external/' | xargs -0 "$venv/bin/codespell" "$@"
+git ls-files -z | grep -zv '^external/' | xargs -0 "$venv/bin/codespell" "--ignore-words-list=$workspace_words" "$@"
 # codespell says nothing when it finds none
 echo "codespell $version: no typos"

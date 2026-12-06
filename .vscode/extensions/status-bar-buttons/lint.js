@@ -21,8 +21,8 @@ const LINTS = [
         task: 'lint: spelling',
         name: 'Spelling',
         icon: 'whole-word',
-        description: 'codespell on the files of git',
-        sources: ['codespell'],
+        description: 'codespell and CSpell on the files of git',
+        sources: ['codespell', 'cspell'],
     },
     {
         task: 'lint: workflows',
@@ -158,10 +158,31 @@ function activate(context) {
     createLintButton(context);
     // one for each task, as two of them can run from "Run Task"
     const timers = new Map();
+    let spellingRefreshRequested = false;
+    const scheduleSpellingRefresh = () => {
+        clearTimeout(timers.get('spelling-refresh'));
+        timers.set('spelling-refresh', setTimeout(() => {
+            if (!spellingRefreshRequested || running.isRunning('lint: spelling') || running.blocker(LINTS.map(lint => lint.task))) {
+                return;
+            }
+            spellingRefreshRequested = false;
+            runTask('lint: spelling');
+        }, WAIT_MS));
+    };
     context.subscriptions.push(
+        vscode.workspace.onDidChangeConfiguration(event => {
+            if (!event.affectsConfiguration('cSpell.words')) {
+                return;
+            }
+            spellingRefreshRequested = true;
+            scheduleSpellingRefresh();
+        }),
         vscode.tasks.onDidEndTaskProcess(event => {
             const lint = LINTS.find(lint => lint.task === event.execution.task.name);
-            if (lint) {
+            if (spellingRefreshRequested) {
+                scheduleSpellingRefresh();
+            }
+            if (lint && !(lint.task === 'lint: spelling' && spellingRefreshRequested)) {
                 clearTimeout(timers.get(lint.task));
                 timers.set(lint.task, setTimeout(report, WAIT_MS, lint, event.exitCode));
             }
