@@ -20,6 +20,7 @@
  * SOFTWARE.
  */
 
+// cppcheck-suppress missingInclude
 #include "monero_c_test.h"
 
 #include <stdlib.h>
@@ -428,7 +429,7 @@ static int is_stopped(fake_server* server) {
 static int request_has(fake_server* server, const char* text) {
   char request[sizeof(server->request) + 1];
   pthread_mutex_lock(&server->lock);
-  snprintf(request, sizeof(request), "%.*s", (int) server->request_len, server->request);
+  snprintf(request, sizeof(request), "%.*s", (int) server->request_len, server->request); // flawfinder: ignore
   pthread_mutex_unlock(&server->lock);
   return strstr(request, text) != NULL;
 }
@@ -492,7 +493,7 @@ static int socks_handshake(fake_server* server, int client) {
   }
   pthread_mutex_lock(&server->lock);
   server->socks_version = version;
-  snprintf(server->socks_host, sizeof(server->socks_host), "%s", host);
+  snprintf(server->socks_host, sizeof(server->socks_host), "%s", host); // flawfinder: ignore
   server->socks_port = port;
   pthread_mutex_unlock(&server->lock);
   return 1;
@@ -522,8 +523,8 @@ static void* serve(void* arg) {
         while (!is_stopped(server)) sleep_ms(10);
         break;
       }
-      int body_len = snprintf(NULL, 0, "%s", body);
-      int header_len = snprintf(header, sizeof(header), "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n", body_len);
+      int body_len = snprintf(NULL, 0, "%s", body); // flawfinder: ignore
+      int header_len = snprintf(header, sizeof(header), "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n", body_len); // flawfinder: ignore
       if (send(client, header, (size_t) header_len, 0) < 0 || send(client, body, (size_t) body_len, 0) < 0) break;
     }
     close(client);
@@ -588,7 +589,7 @@ static void test_response_types(void) {
     CHECK(!"cannot start the fake server");
     return;
   }
-  snprintf(config, sizeof(config), "{\"uri\":\"http://127.0.0.1:%d\",\"timeoutMs\":10000}", server.port);
+  snprintf(config, sizeof(config), "{\"uri\":\"http://127.0.0.1:%d\",\"timeoutMs\":10000}", server.port); // flawfinder: ignore
   connection = create_connection(config);
 
   if (connection != NULL) {
@@ -679,6 +680,7 @@ static const char* const GET_BLOCK_RESPONSE =
   "status\":\"OK\",\"top_hash\":\"\",\"untrusted\":false}}";
 
 // the answer to get_transactions for a tx with two inputs and two outputs, as a confirmed tx of block 101. The hex and the signatures are cut, since monero-cpp does not read them
+// cspell:ignore unlo
 static const char* const GET_TRANSACTIONS_RESPONSE =
   "{\"credits\":0,\"status\":\"OK\",\"top_hash\":\"\",\"txs\":[{\"as_hex\":\"\",\"as_json\":\"{\\\"version\\\":2,\\\"unlo"
   "ck_time\\\":0,\\\"vin\\\":[{\\\"key\\\":{\\\"amount\\\":0,\\\"key_offsets\\\":[0,1,3,2,1,1,4,5,8,2,1,8,1,1,1,1],\\\"k_"
@@ -738,8 +740,10 @@ static void test_proxy(void) {
     return;
   }
 
+  // cspell:ignore klmnopqrst uvwxyzabcd efghijklmn
+
   // an address without a scheme is SOCKS4a, and the host name goes to the proxy
-  snprintf(config, sizeof(config), "{\"uri\":\"http://abcdefghij.onion:18081\",\"proxyUri\":\"127.0.0.1:%d\",\"timeoutMs\":10000}", server.port);
+  snprintf(config, sizeof(config), "{\"uri\":\"http://abcdefghij.onion:18081\",\"proxyUri\":\"127.0.0.1:%d\",\"timeoutMs\":10000}", server.port); // flawfinder: ignore
   connection = create_connection(config);
   if (connection != NULL) {
     set_body(&server, "{\"height\":42,\"status\":\"OK\"}");
@@ -752,18 +756,18 @@ static void test_proxy(void) {
   }
 
   // a daemon with a socks5 proxy
-  snprintf(proxy, sizeof(proxy), "socks5://127.0.0.1:%d", server.port);
+  snprintf(proxy, sizeof(proxy), "socks5://127.0.0.1:%d", server.port); // flawfinder: ignore
   set_body(&server, "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"result\":{\"count\":42,\"status\":\"OK\"}}");
   EXPECT_OK(monero_daemon_connect("http://klmnopqrst.onion:18089", "", "", proxy, "", 10000, &daemon));
   if (daemon != NULL) {
     EXPECT_OK(monero_daemon_get_height(daemon, &height));
     CHECK(height == 42);
-    CHECK(socks_target_is(&server, 5, "klmnopqrst.onion", 18089));
+    CHECK(socks_target_is(&server, 5, "klmnopqrst.onion", 18089)); // cspell: ignore
     monero_daemon_free(daemon);
   }
 
   // a wallet made with the proxy in its config, and one that gets the proxy later
-  snprintf(config, sizeof(config), "{\"networkType\":0,\"server\":{\"uri\":\"http://uvwxyzabcd.onion:18081\",\"proxyUri\":\"127.0.0.1:%d\"}}", server.port);
+  snprintf(config, sizeof(config), "{\"networkType\":0,\"server\":{\"uri\":\"http://uvwxyzabcd.onion:18081\",\"proxyUri\":\"127.0.0.1:%d\"}}", server.port); // flawfinder: ignore
   EXPECT_OK(monero_wallet_create(config, &wallet));
   if (wallet != NULL) {
     CHECK(socks_target_is(&server, 4, "uvwxyzabcd.onion", 18081));
@@ -800,9 +804,9 @@ static void three_txs_response(char* out, size_t size) {
   char entry[4096];
   char other[4096];
   const char* height = strstr(start, "\"block_height\":101");
-  snprintf(entry, sizeof(entry), "%.*s", (int) entry_size, start);
-  snprintf(other, sizeof(other), "%.*s102%.*s", (int) (height - start + 15), start, (int) (entry_size - (size_t) (height - start) - 18), height + 18);
-  snprintf(out, size, "%.*s%s,%s,%s%s", (int) (start - GET_TRANSACTIONS_RESPONSE), GET_TRANSACTIONS_RESPONSE, entry, entry, other, end);
+  snprintf(entry, sizeof(entry), "%.*s", (int) entry_size, start); // flawfinder: ignore
+  snprintf(other, sizeof(other), "%.*s102%.*s", (int) (height - start + 15), start, (int) (entry_size - (size_t) (height - start) - 18), height + 18); // flawfinder: ignore
+  snprintf(out, size, "%.*s%s,%s,%s%s", (int) (start - GET_TRANSACTIONS_RESPONSE), GET_TRANSACTIONS_RESPONSE, entry, entry, other, end); // flawfinder: ignore
 }
 
 // monero-cpp builds a block with its miner tx, and a tx with its inputs and outputs, and each of them points back to its parent.
@@ -821,7 +825,7 @@ static void test_daemon_models_are_released(void) {
     return;
   }
   set_body(&server, GET_BLOCK_RESPONSE);
-  snprintf(config, sizeof(config), "{\"uri\":\"http://127.0.0.1:%d\",\"timeoutMs\":10000}", server.port);
+  snprintf(config, sizeof(config), "{\"uri\":\"http://127.0.0.1:%d\",\"timeoutMs\":10000}", server.port); // flawfinder: ignore
   connection = create_connection(config);
   if (connection != NULL) EXPECT_OK(monero_daemon_connect_with(connection, &daemon));
 
@@ -891,7 +895,7 @@ static void* run_sync(void* arg) {
   sync_call* call = (sync_call*) arg;
   char* json = NULL;
   monero_result result = monero_wallet_sync(call->wallet, NULL, NULL, &json);
-  snprintf(call->error, sizeof(call->error), "%s", result == MONERO_OK ? "" : monero_last_error());
+  snprintf(call->error, sizeof(call->error), "%s", result == MONERO_OK ? "" : monero_last_error()); // flawfinder: ignore
   monero_utils_free(json);
   call->result = result;
   __atomic_store_n(&call->done, 1, __ATOMIC_RELEASE);
@@ -917,7 +921,7 @@ static void test_request_shutdown_aborts_a_sync(void) {
   set_body(&server, NULL);
   EXPECT_OK(monero_wallet_create_random(path, "password", MONERO_UTILS_NETWORK_MAINNET, NULL, &wallet));
   if (wallet != NULL) {
-    snprintf(uri, sizeof(uri), "http://127.0.0.1:%d", server.port);
+    snprintf(uri, sizeof(uri), "http://127.0.0.1:%d", server.port); // flawfinder: ignore
     EXPECT_OK(monero_wallet_set_daemon_connection(wallet, uri, "", "", "", NULL, false));
     call.wallet = wallet;
     CHECK(pthread_create(&sync_thread, NULL, run_sync, &call) == 0);
@@ -964,6 +968,6 @@ int main(void) {
   test_request_shutdown_aborts_a_sync();
 #endif
 
-  printf("%d/%d checks passed\n", g_checks - g_failures, g_checks);
+  printf("%d/%d checks passed\n", g_checks - g_failures, g_checks); // flawfinder: ignore
   return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

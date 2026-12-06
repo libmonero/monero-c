@@ -80,6 +80,7 @@ static inline void fuzz_copy(void* destination, size_t cap, const void* source, 
 
 // what a JSON value is replaced by, or what is inserted: the numbers at the edges of the integer types, the text that parsers get wrong,
 // and the shapes that no model has
+// cspell:ignore udfff
 static const char* const FUZZ_TOKENS[] = {
   "null", "true", "false", "0", "-0", "1", "-1", "2", "255", "256", "65535", "65536", "2147483647", "2147483648", "4294967295", "4294967296",
   "9007199254740993", "9223372036854775807", "9223372036854775808", "18446744073709551615", "18446744073709551616", "-9223372036854775808",
