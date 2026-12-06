@@ -30,7 +30,7 @@ A C ABI for creating Monero applications using RPC and FFI bindings to [monero v
 ## Architecture
 
 <p align="center">
-	<img width="100%" height="auto" src="docs/architecture.png"/><br>
+	<img width="100%" height="auto" src="docs/architecture.png" alt="architecture"/><br>
 	<i>Applications call monero-c through FFI bindings in their own language. monero-c exposes the wallet, the daemon, the RPC connection and the utilities of <a href="https://github.com/woodser/monero-cpp">monero-cpp</a> as a C ABI, with opaque handles, JSON data and listener callbacks, and monero-cpp reaches <a href="https://github.com/monero-project/monero">monero-project/monero</a>.  Wallet implementations are interchangeable by conforming to a common interface, <a href="https://woodser.github.io/monero-cpp/doxygen/classmonero_1_1monero__wallet.html">monero_wallet.h</a>.</i>
 </p>
 
@@ -254,6 +254,6 @@ If this library has been valuable to you, please consider donating to support it
 
 <p align="center">
   <code>XMR</code><br>
-	<img src="donate.png" style="margin-top: 5px" width="115" height="115"/><br>
+	<img src="donate.png" style="margin-top: 5px" width="115" height="115" alt="852punAC8Ub7tLqrA2L72p3VVL9ZdjSAxUgryqcoiFSmLZnE7UJiHENCRYZboz6bETEmznh9tBSkGGWiPLWdigVm8AYgFcJ"/><br>
 	<code>852punAC8Ub7tLqrA2L72p3VVL9ZdjSAxUgryqcoiFSmLZnE7UJiHENCRYZboz6bETEmznh9tBSkGGWiPLWdigVm8AYgFcJ</code>
 </p>
