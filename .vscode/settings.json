@@ -248,6 +248,7 @@
         "libasan",
         "libblockchain",
         "libblocks",
+        "libboost",
         "LIBBSD",
         "libc",
         "libcheckpoints",
