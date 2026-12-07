@@ -1,6 +1,8 @@
 # JSON shapes of the results
 
-Status: implemented. The wallet returns its txs, transfers and outputs in `{"blocks":[...]}`, the calls that make txs return their tx set (`{"txSets":[...]}` for `monero_wallet_sweep_unlocked()`), the queries of transfers and outputs take a `txQuery`, the listeners get the output in its tx and its block, and the daemon returns its txs in blocks. This document stays as the reference of the shapes and of the reasons for them. This JSON shipped in 0.1.0-alpha.1. While the major version of the ABI is 0, a change of it bumps the minor version.
+This is the design document of the JSON of the results, which is implemented. It is kept for the reasons of the shapes: the problem that it describes is how monero-c was before, and the rest is what was decided and done. [Results with context](results.md) says what the functions return today.
+
+The wallet returns its txs, transfers and outputs in `{"blocks":[...]}`, the calls that make txs return their tx set (`{"txSets":[...]}` for `monero_wallet_sweep_unlocked()`), the queries of transfers and outputs take a `txQuery`, the listeners get the output in its tx and its block, and the daemon returns its txs in blocks. This JSON shipped in 0.1.0-alpha.1, and the tx sets and the lists of the accounts, the subaddresses and the address book changed again in 0.4.0-alpha.1 ([CHANGELOG.md](../CHANGELOG.md)). While the major version of the ABI is 0, a change of it bumps the minor version.
 
 ## The problem
 

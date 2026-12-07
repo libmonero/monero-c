@@ -140,7 +140,7 @@ Every call that can fail returns `MONERO_OK` or `MONERO_ERROR`, `monero_last_err
 * [Memory ownership](https://github.com/libmonero/monero-c/blob/main/docs/memory-ownership.md)
 * [Thread safety](https://github.com/libmonero/monero-c/blob/main/docs/thread-safety.md)
 * [Data model](https://libmonero.github.io/monero-c/data-model/), the fields of the JSON that the functions take and return
-* [Results with context](https://github.com/libmonero/monero-c/blob/main/docs/results.md) and [JSON shapes](https://github.com/libmonero/monero-c/blob/main/docs/json-shapes.md)
+* [Results with context](https://github.com/libmonero/monero-c/blob/main/docs/results.md) and the [design of the JSON shapes](https://github.com/libmonero/monero-c/blob/main/docs/json-shapes.md)
 * [Limits, TLS and proxy (Tor)](https://github.com/libmonero/monero-c/blob/main/docs/networking.md)
 * [Wallets](https://github.com/libmonero/monero-c/blob/main/docs/wallets.md)
 * [.NET bindings and NuGet package](https://github.com/libmonero/monero-c/blob/main/docs/dotnet.md)

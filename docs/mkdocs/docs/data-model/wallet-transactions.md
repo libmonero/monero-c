@@ -1,6 +1,6 @@
 # Wallet: transactions
 
-[Data model](index.md). Why the results have these shapes is in [JSON shapes](../guides/json-shapes.md).
+[Data model](index.md). Why the results have these shapes is in the [design document of the JSON](https://github.com/libmonero/monero-c/blob/main/docs/json-shapes.md).
 
 ## Blocks of wallet txs
 

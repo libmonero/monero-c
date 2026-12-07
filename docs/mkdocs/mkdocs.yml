@@ -26,7 +26,6 @@ nav:
   - Memory Ownership: 'guides/memory-ownership.md'
   - Thread Safety: 'guides/thread-safety.md'
   - Limits, TLS and Proxy: 'guides/networking.md'
-  - JSON Shapes: 'guides/json-shapes.md'
 - API Reference:
   - 'api/index.md'
   - Connection: 'api/connection.md'
@@ -159,7 +158,6 @@ watch:
   - ../memory-ownership.md
   - ../thread-safety.md
   - ../networking.md
-  - ../json-shapes.md
   - ../../README.md
   - examples
 
