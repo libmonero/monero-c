@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the VS Code Code Spell Checker engine on the files of git, using the workspace word list.
+# Runs the VS Code Code Spell Checker engine on the files of git, using the word list and the ignored paths of the workspace.
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -14,22 +14,26 @@ config="$temp_dir/cspell.json"
 files="$temp_dir/files.txt"
 trap 'rm -f "$config" "$files"; rmdir "$temp_dir"' EXIT
 
-python3 - "$root/.vscode/settings.json" "$config" <<'PY'
+python3 - "$root/.vscode/settings.json" "$config" "$root" <<'PY'
 import json
 import re
 import sys
 
-settings_path, config_path = sys.argv[1:]
+settings_path, config_path, root = sys.argv[1:]
 with open(settings_path, encoding="utf-8") as settings_file:
     settings = settings_file.read()
 
-match = re.search(r'"cSpell\.words"\s*:\s*(\[[^\]]*\])', settings)
-if match is None:
-    print(f"Could not read cSpell.words from {settings_path}", file=sys.stderr)
-    sys.exit(1)
+def read_list(name):
+    match = re.search(rf'"cSpell\.{name}"\s*:\s*(\[[^\]]*\])', settings)
+    if match is None:
+        print(f"Could not read cSpell.{name} from {settings_path}", file=sys.stderr)
+        sys.exit(1)
+    return json.loads(match.group(1))
 
+# the config is in a temporary folder: the ignored paths are relative to the one of the repository
+config = {"words": read_list("words"), "ignorePaths": read_list("ignorePaths"), "globRoot": root}
 with open(config_path, "w", encoding="utf-8") as config_file:
-    json.dump({"words": json.loads(match.group(1))}, config_file)
+    json.dump(config, config_file)
 PY
 
 cd "$root"
