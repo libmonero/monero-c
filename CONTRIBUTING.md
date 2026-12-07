@@ -4,7 +4,7 @@
 
 A commit message is one line, `<scope>: <what the change does>`, in lowercase and without a period:
 
-```
+```text
 wallet: add monero_wallet_get_tx()
 ci: keep one ccache entry per build, replacing it when main saves
 docs: explain the ccache of the CI

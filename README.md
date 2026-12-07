@@ -32,8 +32,8 @@ A C ABI for creating Monero applications using RPC and FFI bindings to [monero v
 ## Architecture
 
 <p align="center">
-	<img width="100%" height="auto" src="docs/architecture.png" alt="architecture"/><br>
-	<i>Applications call monero-c through FFI bindings in their own language. monero-c exposes the wallet, the daemon, the RPC connection and the utilities of <a href="https://github.com/woodser/monero-cpp">monero-cpp</a> as a C ABI, with opaque handles, JSON data and listener callbacks, and monero-cpp reaches <a href="https://github.com/monero-project/monero">monero-project/monero</a>.  Wallet implementations are interchangeable by conforming to a common interface, <a href="https://woodser.github.io/monero-cpp/doxygen/classmonero_1_1monero__wallet.html">monero_wallet.h</a>.</i>
+  <img width="100%" height="auto" src="docs/architecture.png" alt="architecture"/><br>
+  <i>Applications call monero-c through FFI bindings in their own language. monero-c exposes the wallet, the daemon, the RPC connection and the utilities of <a href="https://github.com/woodser/monero-cpp">monero-cpp</a> as a C ABI, with opaque handles, JSON data and listener callbacks, and monero-cpp reaches <a href="https://github.com/monero-project/monero">monero-project/monero</a>.  Wallet implementations are interchangeable by conforming to a common interface, <a href="https://woodser.github.io/monero-cpp/doxygen/classmonero_1_1monero__wallet.html">monero_wallet.h</a>.</i>
 </p>
 
 ## Sample code
@@ -205,7 +205,7 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
 2. Press the Windows button and launch `MSYS2 MINGW64`.
 3. Update packages: `pacman -Syu` and confirm at prompts.
 4. Relaunch MSYS2 (if necessary) and install dependencies:
-   ```
+   ```bash
    pacman -S mingw-w64-x86_64-toolchain mingw-w64-x86_64-cmake mingw-w64-x86_64-protobuf mingw-w64-x86_64-expat mingw-w64-x86_64-ntldd git make gettext base-devel autoconf automake libtool wget
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
    pacman -U mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
@@ -217,7 +217,7 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    monero-project does not build with OpenSSL 4, which the MINGW64 repository has now, and the repository dropped unbound. Install OpenSSL 3.6.5 and
    unbound from its archive, with ldns and the packages that run with that OpenSSL (curl, libarchive, hiredis, libssh2 and ngtcp2), which were rebuilt
    for OpenSSL 4 and do not start with 3 otherwise:
-   ```
+   ```bash
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst
@@ -229,13 +229,13 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    pacman -U mingw-w64-x86_64-openssl-3.6.5-1-any.pkg.tar.zst mingw-w64-x86_64-unbound-1.26.2-1-any.pkg.tar.zst mingw-w64-x86_64-ldns-1.9.2-1-any.pkg.tar.zst mingw-w64-x86_64-curl-8.23.0-2-any.pkg.tar.zst mingw-w64-x86_64-hiredis-1.5.0-1-any.pkg.tar.zst mingw-w64-x86_64-libarchive-3.8.11-1-any.pkg.tar.zst mingw-w64-x86_64-libssh2-1.11.1-3-any.pkg.tar.zst mingw-w64-x86_64-ngtcp2-1.26.0-2-any.pkg.tar.zst
    ```
    The MINGW64 repository doesn't have zeromq and libsodium anymore either, so install the last versions from its archive:
-   ```
+   ```bash
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
    pacman -U mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
    ```
 5. Build hidapi 0.14.0, which the MINGW64 repository of MSYS2 doesn't have anymore, and libusb 1.0.27:
-   ```
+   ```bash
    wget https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
    tar xzf hidapi-0.14.0.tar.gz
    (cd hidapi-hidapi-0.14.0 && cmake -G "MSYS Makefiles" -B build -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$MINGW_PREFIX" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 . && cmake --build build && cmake --install build)
@@ -245,7 +245,7 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    ```
 6. Clone the repo: `git clone --recurse-submodules https://github.com/libmonero/monero-c.git`
 7. Build monero-project, monero-cpp and monero-c. Extra arguments are passed to cmake, e.g. `-DBUILD_TESTS=ON`:
-   ```
+   ```bash
    cd monero-c
    ./bin/build_libmonero_c.sh -DBUILD_TESTS=ON
    ```
@@ -258,13 +258,13 @@ The build makes the shared library (`libmonero_c.so`, `libmonero_c.dylib` or `li
 
 ## Running tests
 
-```
+```bash
 ctest --test-dir build --output-on-failure
 ```
 
 The native unit tests in [tests/c/unit](https://github.com/libmonero/monero-c/tree/main/tests/c/unit) need nothing else. The native integration tests in [tests/c/integration](https://github.com/libmonero/monero-c/tree/main/tests/c/integration) call a regtest `monerod` and a `monero-wallet-rpc` server, so they are skipped unless `MONERO_C_TEST_DAEMON_URI` and `MONERO_C_TEST_WALLET_RPC_URI` point at them. The compose file starts both, with the same image that monero-python uses:
 
-```
+```bash
 docker compose -f tests/c/integration/docker-compose.yml up -d
 MONERO_C_TEST_DAEMON_URI=http://127.0.0.1:18081 MONERO_C_TEST_WALLET_RPC_URI=http://127.0.0.1:18082 ctest --test-dir build --output-on-failure
 docker compose -f tests/c/integration/docker-compose.yml down -v
@@ -276,9 +276,9 @@ All the tests include only the public header and call only exported functions, t
 
 Some of the unit tests look for crashes and leaks instead of checking a feature, and CI runs all of them under AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer:
 
-- `monero_c_arguments_unit_tests` calls every exported function with a NULL in each pointer, one at a time, and then once with plausible arguments, once with the largest numbers and once with long texts, on a full wallet, a keys wallet, a closed wallet, an RPC wallet, a daemon and a connection. It checks that the NULL of a required pointer is refused with `<name> must not be null` and that a failed call resets its outputs. Its list of functions, `tests/c/unit/monero_c_arguments_table.h`, comes from the headers: `python3 tests/c/generator/generate_argument_tests.py` writes it, and CI fails when it is out of date, so a new function can't miss the test.
-- `monero_c_fuzz_unit_tests` gives each function that reads JSON, hex or binary a few hundred mutations of a valid input: a number at the edge of its type, a value of the wrong type, text that stops in the middle, a size that is too large. The generator has a fixed seed, so a failure happens again. `MONERO_C_FUZZ_SEED` and `MONERO_C_FUZZ_ITERATIONS` change the run, and `MONERO_C_FUZZ_VERBOSE` prints each input before its call, so the last line is the input of a crash.
-- `monero_c_threads_unit_tests` calls the functions from several threads, with wallets of their own and with the connection and the daemon that the headers say can be shared.
+* `monero_c_arguments_unit_tests` calls every exported function with a NULL in each pointer, one at a time, and then once with plausible arguments, once with the largest numbers and once with long texts, on a full wallet, a keys wallet, a closed wallet, an RPC wallet, a daemon and a connection. It checks that the NULL of a required pointer is refused with `<name> must not be null` and that a failed call resets its outputs. Its list of functions, `tests/c/unit/monero_c_arguments_table.h`, comes from the headers: `python3 tests/c/generator/generate_argument_tests.py` writes it, and CI fails when it is out of date, so a new function can't miss the test.
+* `monero_c_fuzz_unit_tests` gives each function that reads JSON, hex or binary a few hundred mutations of a valid input: a number at the edge of its type, a value of the wrong type, text that stops in the middle, a size that is too large. The generator has a fixed seed, so a failure happens again. `MONERO_C_FUZZ_SEED` and `MONERO_C_FUZZ_ITERATIONS` change the run, and `MONERO_C_FUZZ_VERBOSE` prints each input before its call, so the last line is the input of a crash.
+* `monero_c_threads_unit_tests` calls the functions from several threads, with wallets of their own and with the connection and the daemon that the headers say can be shared.
 <!-- --8<-- [end:linking-and-tests] -->
 
 <!-- --8<-- [start:docs] -->
@@ -286,7 +286,7 @@ Some of the unit tests look for crashes and leaks instead of checking a feature,
 
 The documentation site is in [docs/mkdocs](https://github.com/libmonero/monero-c/tree/main/docs/mkdocs) and needs python3 with pip, and no build of the library:
 
-```
+```bash
 ./bin/docs.sh serve
 ```
 
@@ -318,6 +318,6 @@ If this library has been valuable to you, please consider donating to support it
 
 <p align="center">
   <code>XMR</code><br>
-	<img src="donate.png" style="margin-top: 5px" width="115" height="115" alt="852punAC8Ub7tLqrA2L72p3VVL9ZdjSAxUgryqcoiFSmLZnE7UJiHENCRYZboz6bETEmznh9tBSkGGWiPLWdigVm8AYgFcJ"/><br>
-	<code>852punAC8Ub7tLqrA2L72p3VVL9ZdjSAxUgryqcoiFSmLZnE7UJiHENCRYZboz6bETEmznh9tBSkGGWiPLWdigVm8AYgFcJ</code>
+  <img src="donate.png" style="margin-top: 5px" width="115" height="115" alt="852punAC8Ub7tLqrA2L72p3VVL9ZdjSAxUgryqcoiFSmLZnE7UJiHENCRYZboz6bETEmznh9tBSkGGWiPLWdigVm8AYgFcJ"/><br>
+  <code>852punAC8Ub7tLqrA2L72p3VVL9ZdjSAxUgryqcoiFSmLZnE7UJiHENCRYZboz6bETEmznh9tBSkGGWiPLWdigVm8AYgFcJ</code>
 </p>

@@ -72,10 +72,10 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 nuget.org gets no stored key. The workflow asks for one, valid for an hour, with the OIDC token of GitHub (Trusted Publishing).
 
 * On nuget.org, open your profile menu, *Trusted Publishing*, and add a policy:
-  * *Policy owner*: the organization **Libmonero** (you have to be an active member; the policy applies to the packages that it owns).
-  * *Repository owner*: `libmonero`, *Repository*: `monero-c`, *Workflow file*: `publish-nuget.yml` (the name only, no path).
-  * *Environment*: `nuget`.
-  * *Scopes*: push new packages and new versions, with the glob `Monero.*`, so that the first push of `Monero.Native` is allowed.
+    * *Policy owner*: the organization **Libmonero** (you have to be an active member; the policy applies to the packages that it owns).
+    * *Repository owner*: `libmonero`, *Repository*: `monero-c`, *Workflow file*: `publish-nuget.yml` (the name only, no path).
+    * *Environment*: `nuget`.
+    * *Scopes*: push new packages and new versions, with the glob `Monero.*`, so that the first push of `Monero.Native` is allowed.
 * In the repository settings, create the environment `nuget` (add required reviewers if a second person should approve each push), and add the
   secret `NUGET_USER`: the **profile name** of the nuget.org account of the policy, not its email.
 * Nothing else: no API key is created.
