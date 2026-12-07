@@ -57,7 +57,10 @@ jobs:
           echo "OPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
           # the newer images also link openssl@4 into brew's prefix, so its headers come before the ones of openssl@3 when another library puts
           # the prefix in the include path (/opt/homebrew on arm64, /usr/local on intel, where boost is installed too): unlink it
-          brew unlink openssl@4 || true
+          # only when it is there: brew prints an error for a formula that is not installed, which the run shows as one
+          if brew list --versions openssl@4 > /dev/null 2>&1; then
+            brew unlink openssl@4
+          fi
           # record versions of the brew libraries that get statically linked into the shipped binary
           brew list --versions | sort
 
