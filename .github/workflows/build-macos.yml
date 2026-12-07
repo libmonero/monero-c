@@ -25,6 +25,9 @@ jobs:
       CMAKE_CCACHE: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
       CCACHE_MAXSIZE: 1G
       CCACHE_COMPRESS: "1"
+      # ccache takes a compiler for the same one while its file has the same time and size, and /usr/bin/c++ is a shim that stays as it is when Xcode
+      # is updated: ask the compiler for its version
+      CCACHE_COMPILERCHECK: "%compiler% -v"
 
     strategy:
       fail-fast: false
