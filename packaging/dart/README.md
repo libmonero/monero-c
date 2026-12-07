@@ -25,9 +25,12 @@ The build needs network access the first time, and the release of the version of
 
 ## Use
 
+The package is not on pub.dev yet. Take `monero_native-<version>.tar.gz` from the files of the GitHub release, extract it, for example into `third_party/`, and depend on the folder `monero_native` that it has:
+
 ```yaml
 dependencies:
-  monero_native: ^0.4.0-alpha.1
+  monero_native:
+    path: third_party/monero_native
 ```
 
 ```dart

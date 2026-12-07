@@ -266,7 +266,7 @@ In VS Code, the button **Build Docs** of the status bar does the same, and **Sto
 
 ## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the form of a commit and of a pull request, what CI checks and the commands to run before a pull request. [docs/ci-ccache.md](docs/ci-ccache.md) explains the cache of the builds, and [RELEASING.md](RELEASING.md) how a release is made.
+[CONTRIBUTING.md](https://github.com/libmonero/monero-c/blob/main/CONTRIBUTING.md) has the form of a commit and of a pull request, what CI checks and the commands to run before a pull request. [docs/ci-ccache.md](https://github.com/libmonero/monero-c/blob/main/docs/ci-ccache.md) explains the cache of the builds, and [RELEASING.md](https://github.com/libmonero/monero-c/blob/main/RELEASING.md) how a release is made.
 
 ## Related projects
 

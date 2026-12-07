@@ -43,9 +43,10 @@ what it does.
 | Unit tests (`unit-tests.yml`) | every push to `main`, every pull request | the unit tests on each platform and with the sanitizers, on the artifacts of Build |
 | Integration tests (`integration-tests.yml`) | every push to `main`, every pull request | the tests against a regtest node and wallet RPC server, with the sanitizers, and the coverage |
 | Lint workflows (`lint-workflows.yml`) | the pushes and pull requests that change `.github` | actionlint and zizmor |
-| Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `.codespellrc` |
+| Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `cSpell.words` of `.vscode/settings.json` |
 | Links (`links.yml`) | every Monday, and the pull requests that change `lychee.toml` or `bin/check_links.sh` | lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`) |
-| Docs (`docs.yml`) | every push to `main` | the documentation, published with the coverage report after the Integration tests |
+| Docs check (`docs-check.yml`) | the pull requests that change `docs/`, a header, the README or the Makefile | the strict build of the documentation site |
+| Docs (`docs.yml`) | every push to `main` | the documentation site and the Doxygen reference, published with the coverage report after the Integration tests |
 | Codacy | the end of each run of Integration tests | sends the coverage to Codacy |
 
 Unit tests and Integration tests start next to Build and wait for it (`wait-build.yml`), so a pull request shows them as pending while the
@@ -67,7 +68,10 @@ A function of the library has its parts in more than one place:
    `tests/c/integration/docker-compose.yml`).
 5. **The ABI version**: a change of a function, a layout or an enum value raises the minor version until 1.0, and a fix that leaves them as
    they are the patch version ([RELEASING.md](RELEASING.md)). The tests pin the numbers, so a change of them is deliberate.
-6. **The docs**: `CHANGELOG.md` for what a user has to know, and the pages of `docs/` when the behavior needs one.
+6. **The docs**: `CHANGELOG.md` for what a user has to know, and the pages of `docs/` when the behavior needs one. A function with a JSON
+   parameter is also in the documentation site: a `::: <function>` block in a page of `docs/mkdocs/docs/api/`, an example in
+   `docs/mkdocs/examples/` for each of those parameters (`docs/mkdocs/hooks.py` says how), and the fields of the JSON in
+   `docs/mkdocs/docs/data-model/`. The build of the site fails without the block or the examples.
 
 ## Before a pull request
 
@@ -77,6 +81,7 @@ A function of the library has its parts in more than one place:
 | `make integration-test` | the integration tests against the regtest network of `tests/c/integration/docker-compose.yml`, which has to run (`DAEMON_URI` is the node) | a change of what talks to a daemon or a wallet |
 | `make sanitizers` | the unit tests with ASan and UBSan, as in CI | a change of memory or threads |
 | `python3 tests/c/generator/generate_argument_tests.py --check` | the table of the arguments and the list of the exports against the headers | a change of the headers |
+| `./bin/docs.sh build` | the strict build of the documentation site, as in Docs check | a change of the docs or of the headers |
 | `./bin/lint_workflows.sh` | the workflows, with the actionlint and zizmor of CI | a change of `.github` |
 | `./bin/check_links.sh` | the links to the web of the docs, the header and the READMEs, with the lychee of CI | a change of a link |
 | `./bin/check_spelling.sh` | the spelling of the files of git, with the codespell of CI; `-w` fixes the typos with one correction | always |
