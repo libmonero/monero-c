@@ -8,6 +8,10 @@
   after it. The calls that write them (creation, `monero_wallet_save()`, `monero_wallet_close()` with save, `monero_wallet_change_password()` and
   `monero_wallet_move_to()`) run with a umask of 077, and put back the one that was there when the last of them returns. The umask belongs to the process,
   so a file that another thread of the program makes meanwhile gets the same permissions. The `chmod` stays, for the files that were already there.
+* `monero_utils_json_to_binary()` and `monero_utils_binary_to_json()` fail for an input that is not valid, as their documentation says. They returned
+  `MONERO_OK` with an empty result.
+* A listener of the wallet of a server gets the confirmation of a transaction that confirmed and unlocked between two polls.
+* Sorting the outputs of a wallet no longer fails for two outputs of before RingCT with the same index, which are indices of their own for each amount.
 
 ### Changed
 
@@ -16,6 +20,10 @@
   0644 becomes 0600, and the owner bits stay as they are. The open doesn't fail if the mode can't be changed, and a wallet that doesn't open is left as it was.
 * The release also has `monero-c-<version>.tar.gz`, the source with its submodules, which is what builds from source: the "Source code" archives that
   GitHub adds to a release have none of them.
+* Full wallets have account tags: `monero_wallet_tag_accounts()`, `monero_wallet_untag_accounts()`, `monero_wallet_get_account_tags()` and
+  `monero_wallet_set_account_tag_label()` work on them, and so does `monero_wallet_get_subaddress()`. `monero_wallet_get_accounts()` of a full wallet
+  filters by `tag`, which it ignored, and fails for a tag that no account has.
+* A query of transactions with `minHeight` also has the unconfirmed ones. `maxHeight` leaves them out, as before.
 
 ### Added
 

@@ -91,7 +91,7 @@ The input of `monero_wallet_get_txs()`.
 | `paymentIds` | string[] | have one of these payment ids |
 | `hasPaymentId` | boolean | have a payment id, or none |
 | `height` | integer | are in this block |
-| `minHeight`, `maxHeight` | integer | are in a block of this range, both ends included |
+| `minHeight`, `maxHeight` | integer | are in a block of this range, both ends included. `minHeight` alone keeps the unconfirmed txs |
 | `isConfirmed` | boolean | are in a block |
 | `inTxPool` | boolean | are in the pool |
 | `isLocked` | boolean | are locked |

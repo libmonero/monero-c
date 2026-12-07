@@ -10,7 +10,7 @@
 | `primaryAddress` | string | address of its subaddress `0` |
 | `balance` | integer | balance, with the locked funds |
 | `unlockedBalance` | integer | balance that can be spent |
-| `tag` | string | tag of the account. Wallets of a server |
+| `tag` | string | tag of the account, when it has one |
 | `subaddresses` | [Subaddress](#subaddress)[] | subaddresses, when they are asked for |
 
 `monero_wallet_get_accounts()` returns `{"accounts":[...]}`.

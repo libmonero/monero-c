@@ -698,8 +698,7 @@ MONERO_EXPORT monero_result monero_wallet_create_account(monero_wallet* wallet, 
 MONERO_EXPORT monero_result monero_wallet_create_subaddress(monero_wallet* wallet, uint32_t account_idx, const char* label, char** out_json);
 
 /**
- * Get the accounts of the wallet, optionally only those with a tag. The wallet of a server filters by the tag, and the full wallet has
- * no account tags, so it ignores it, as monero-cpp does and monero-java too.
+ * Get the accounts of the wallet, optionally only those with a tag. Fails for a tag that no account has.
  *
  * @param wallet is the wallet handle
  * @param include_subaddresses is true to include the subaddresses of each account
@@ -723,7 +722,7 @@ MONERO_EXPORT monero_result monero_wallet_get_accounts(monero_wallet* wallet, bo
 MONERO_EXPORT monero_result monero_wallet_get_address_index(monero_wallet* wallet, const char* address, char** out_json);
 
 /**
- * Get a subaddress by its indices. Full wallets don't support it.
+ * Get a subaddress by its indices.
  *
  * @param wallet is the wallet handle
  * @param account_idx is the index of the account
@@ -756,7 +755,7 @@ MONERO_EXPORT monero_result monero_wallet_set_account_label(monero_wallet* walle
 MONERO_EXPORT monero_result monero_wallet_set_subaddress_label(monero_wallet* wallet, uint32_t account_idx, uint32_t subaddress_idx, const char* label);
 
 /**
- * Set the label of an account tag. Full wallets don't support it.
+ * Set the label of an account tag.
  *
  * @param wallet is the wallet handle
  * @param tag is the tag
@@ -766,7 +765,7 @@ MONERO_EXPORT monero_result monero_wallet_set_subaddress_label(monero_wallet* wa
 MONERO_EXPORT monero_result monero_wallet_set_account_tag_label(monero_wallet* wallet, const char* tag, const char* label);
 
 /**
- * Get the account tags of the wallet. Full wallets don't support it.
+ * Get the account tags of the wallet.
  *
  * @param wallet is the wallet handle
  * @param out_json receives a JSON array of monero_account_tag. Free with monero_utils_free()
@@ -775,7 +774,7 @@ MONERO_EXPORT monero_result monero_wallet_set_account_tag_label(monero_wallet* w
 MONERO_EXPORT monero_result monero_wallet_get_account_tags(monero_wallet* wallet, char** out_json);
 
 /**
- * Tag accounts with a tag. Full wallets don't support it.
+ * Tag accounts with a tag.
  *
  * @param wallet is the wallet handle
  * @param tag is the tag
@@ -786,7 +785,7 @@ MONERO_EXPORT monero_result monero_wallet_get_account_tags(monero_wallet* wallet
 MONERO_EXPORT monero_result monero_wallet_tag_accounts(monero_wallet* wallet, const char* tag, const uint32_t* account_indices, size_t num_account_indices);
 
 /**
- * Remove the tags of accounts. Full wallets don't support it.
+ * Remove the tags of accounts.
  *
  * @param wallet is the wallet handle
  * @param account_indices are the indices of the accounts

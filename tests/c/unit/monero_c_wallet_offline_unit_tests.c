@@ -156,11 +156,10 @@ static void test_accounts_and_subaddresses(void) {
   monero_utils_free(json);
   monero_utils_free(skipped);
 
-  // the full wallet has no account tags and ignores the one that it gets, as monero-cpp does, so it lists every account
+  // a tag that no account has is an error, as with the wallet of a server
   json = NULL;
-  EXPECT_OK(monero_wallet_get_accounts(wallet, false, "family", false, &json));
-  CHECK(contains(json, "\"index\":0") && contains(json, "\"index\":1"));
-  monero_utils_free(json);
+  EXPECT_ERR_MSG(monero_wallet_get_accounts(wallet, false, "family", false, &json), "Tag family is unregistered.");
+  CHECK(json == NULL);
 
   EXPECT_OK(monero_wallet_set_subaddress_label(wallet, 0, 1, "label2"));
   json = NULL;
@@ -203,14 +202,27 @@ static void test_accounts_and_subaddresses(void) {
   EXPECT_OK(monero_wallet_get_subaddress_unlocked_balance(wallet, 0, 1, &balance));
   CHECK(balance == 0);
 
-  // full wallets don't support these
+  // a subaddress by its indices
+  json = NULL;
+  EXPECT_OK(monero_wallet_get_subaddress(wallet, 0, 1, &json));
+  CHECK(contains(json, "\"accountIndex\":0") && contains(json, "\"index\":1"));
+  monero_utils_free(json);
+
+  // the account tags: tag, label, list, filter and untag
   uint32_t accounts[1] = {1};
   json = NULL;
-  EXPECT_ERR_MSG(monero_wallet_get_subaddress(wallet, 0, 1, &json), "get_subaddress() not supported");
-  EXPECT_ERR_MSG(monero_wallet_tag_accounts(wallet, "family", accounts, 1), "tag_accounts() not supported");
-  EXPECT_ERR_MSG(monero_wallet_set_account_tag_label(wallet, "family", "Family"), "set_account_tag_label() not supported");
-  EXPECT_ERR_MSG(monero_wallet_get_account_tags(wallet, &json), "get_account_tags() not supported");
-  EXPECT_ERR_MSG(monero_wallet_untag_accounts(wallet, accounts, 1), "untag_accounts() not supported");
+  EXPECT_OK(monero_wallet_tag_accounts(wallet, "family", accounts, 1));
+  EXPECT_OK(monero_wallet_set_account_tag_label(wallet, "family", "Family"));
+  EXPECT_OK(monero_wallet_get_account_tags(wallet, &json));
+  CHECK(contains(json, "\"tag\":\"family\"") && contains(json, "\"label\":\"Family\"") && contains(json, "\"accountIndices\":[1]"));
+  monero_utils_free(json);
+  json = NULL;
+  EXPECT_OK(monero_wallet_get_accounts(wallet, false, "family", false, &json));
+  CHECK(contains(json, "\"index\":1") && contains(json, "\"tag\":\"family\"") && !contains(json, "\"index\":0"));
+  monero_utils_free(json);
+  json = NULL;
+  EXPECT_OK(monero_wallet_untag_accounts(wallet, accounts, 1));
+  EXPECT_ERR_MSG(monero_wallet_get_accounts(wallet, false, "family", false, &json), "Tag family is unregistered.");
   CHECK(json == NULL);
 
   monero_wallet_free(wallet);

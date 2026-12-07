@@ -14,7 +14,6 @@ Accounts, subaddresses, the address book and integrated addresses.
     out_json: [Account](data-model/wallet-accounts.md#account)
 
 ::: monero_wallet_get_account_tags
-    note: Only a wallet of a server has tags. The example is from one.
     out_json: array of [Account tag](data-model/wallet-accounts.md#account-tag)
 
 ## Subaddresses
