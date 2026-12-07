@@ -15,6 +15,7 @@
         "actboy168.tasks",
         "redhat.vscode-yaml",
         "ms-vscode.cpptools-themes",
-        "codacy-app.codacy"
+        "codacy-app.codacy",
+        "ms-vscode.cpptools-extension-pack"
     ]
 }
