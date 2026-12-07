@@ -25,7 +25,8 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 ## Make a release
 
 1. In a branch, set `MoneroNativeVersion` and `version` in `packaging/dart/pubspec.yaml`, set the ABI version in the three places above, and add a section `## <version> (<date>)` to
-   [`CHANGELOG.md`](CHANGELOG.md). The release notes are that section, followed by [`.github/release-notes.md`](.github/release-notes.md), which says which file is for what and how to verify a download and is the same for every release. Write in the section what a user of the library has to know.
+   [`CHANGELOG.md`](CHANGELOG.md), and a section `## <version>` to [`packaging/dart/CHANGELOG.md`](packaging/dart/CHANGELOG.md), which the Dart package carries.
+   The release notes are the section of `CHANGELOG.md`, followed by [`.github/release-notes.md`](.github/release-notes.md), which says which file is for what and how to verify a download and is the same for every release. Write in the section what a user of the library has to know.
 2. Merge the branch to `main` and wait for Build, Unit tests and Integration tests to pass on the merge commit. The release refuses a commit
    whose Unit tests or Integration tests workflow has no successful run, because they don't run on tags.
 3. Tag that commit on `libmonero/monero-c` and push the tag:
