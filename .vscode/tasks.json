@@ -147,6 +147,21 @@
             }
         },
         {
+            // markdownlint on the Markdown files of git, with the version of .github/workflows/markdown.yml
+            "label": "lint: markdown",
+            "type": "shell",
+            "command": "./bin/check_markdown.sh",
+            // each finding is a problem of Problems, at its line; the "source" is not the one of the extension of markdownlint, so that the
+            // popups are only of this check
+            "problemMatcher": {
+                "owner": "markdownlint-cli2",
+                "source": "markdownlint-cli2",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "severity": "error",
+                "pattern": { "regexp": "^(.+?):(\\d+)(?::(\\d+))? error (.+)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+            }
+        },
+        {
             // actionlint and zizmor, with the versions of .github/workflows/lint-workflows.yml
             "label": "lint: workflows",
             "type": "shell",
