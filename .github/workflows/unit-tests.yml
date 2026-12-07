@@ -5,6 +5,32 @@ name: Unit tests
 on:
   pull_request:
     branches: [main]
+    # not for a pull request that changes only these, which no build and no test reads. The list is the same in build.yml, unit-tests.yml and
+    # integration-tests.yml: a test workflow waits for the Build run of its commit and fails without one. Pushes to main always run, since a
+    # release needs a successful run of its commit. A check that is required by GitHub would stay pending and block the merge
+    paths-ignore:
+      - '*.md' # the ones at the root: the packages have theirs in packaging/
+      - 'docs/**'
+      - 'donate.png'
+      - 'Doxyfile'
+      - 'lychee.toml'
+      - '.gitignore'
+      - '.markdownlint-cli2.jsonc'
+      - '.vscode/**'
+      # the checks that have a workflow of their own
+      - 'bin/check_*.sh'
+      - 'bin/docs.sh'
+      - 'bin/lint_workflows.sh'
+      - '.github/workflows/codacy.yml'
+      - '.github/workflows/docs*.yml'
+      - '.github/workflows/links.yml'
+      - '.github/workflows/lint-workflows.yml'
+      - '.github/workflows/markdown.yml'
+      - '.github/workflows/publish-nuget.yml'
+      - '.github/workflows/spelling.yml'
+      - '.github/dependabot.yml'
+      - '.github/release-notes.md'
+      - '.github/zizmor.yml'
   push:
     branches: [main]
 

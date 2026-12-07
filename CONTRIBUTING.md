@@ -39,9 +39,9 @@ what it does.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| Build (`build.yml`) | every push to `main`, every pull request, a tag `v*` | the library for Linux, macOS, Windows and Android, the packages, and the checks of the library (`library-checks.yml`: what it links and exports, the hardening of the binaries); a tag also makes the draft of the release |
-| Unit tests (`unit-tests.yml`) | every push to `main`, every pull request | the unit tests on each platform and with the sanitizers, on the artifacts of Build |
-| Integration tests (`integration-tests.yml`) | every push to `main`, every pull request | the tests against a regtest node and wallet RPC server, with the sanitizers, and the coverage |
+| Build (`build.yml`) | every push to `main`, every pull request but the ones of docs only, a tag `v*` | the library for Linux, macOS, Windows and Android, the packages, and the checks of the library (`library-checks.yml`: what it links and exports, the hardening of the binaries); a tag also makes the draft of the release |
+| Unit tests (`unit-tests.yml`) | as Build, without the tags | the unit tests on each platform and with the sanitizers, on the artifacts of Build |
+| Integration tests (`integration-tests.yml`) | as Build, without the tags | the tests against a regtest node and wallet RPC server, with the sanitizers, and the coverage |
 | Lint workflows (`lint-workflows.yml`) | the pushes and pull requests that change `.github` | actionlint and zizmor |
 | Markdown (`markdown.yml`) | every push to `main`, every pull request | markdownlint on the Markdown files of git, with the rules of `.markdownlint-cli2.jsonc` |
 | Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `cSpell.words` of `.vscode/settings.json` |
