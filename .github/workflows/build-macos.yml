@@ -115,7 +115,8 @@ jobs:
           cd unbound-1.22.0
           # brew's prefix and not /usr/local: monero-cpp and monero-c have no include path for libsodium, and get the one of brew from the
           # include directory of unbound, which was the prefix of brew when unbound came from there
-          ./configure --prefix="$(brew --prefix)" --with-libexpat="$(brew --prefix expat)" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic
+          # no LTO, which configure turns on when CFLAGS is empty: it makes the link of the library slow
+          ./configure --prefix="$(brew --prefix)" --with-libexpat="$(brew --prefix expat)" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic --disable-flto
           make -j3
           sudo make install
           test -s "$(brew --prefix)/lib/libunbound.a"
