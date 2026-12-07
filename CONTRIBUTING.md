@@ -43,6 +43,7 @@ what it does.
 | Unit tests (`unit-tests.yml`) | every push to `main`, every pull request | the unit tests on each platform and with the sanitizers, on the artifacts of Build |
 | Integration tests (`integration-tests.yml`) | every push to `main`, every pull request | the tests against a regtest node and wallet RPC server, with the sanitizers, and the coverage |
 | Lint workflows (`lint-workflows.yml`) | the pushes and pull requests that change `.github` | actionlint and zizmor |
+| Markdown (`markdown.yml`) | every push to `main`, every pull request | markdownlint on the Markdown files of git, with the rules of `.markdownlint-cli2.jsonc` |
 | Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `cSpell.words` of `.vscode/settings.json` |
 | Links (`links.yml`) | every Monday, and the pull requests that change `lychee.toml` or `bin/check_links.sh` | lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`) |
 | Docs check (`docs-check.yml`) | the pull requests that change `docs/`, a header, the README or the Makefile | the strict build of the documentation site |
@@ -84,6 +85,7 @@ A function of the library has its parts in more than one place:
 | `./bin/docs.sh build` | the strict build of the documentation site, as in Docs check | a change of the docs or of the headers |
 | `./bin/lint_workflows.sh` | the workflows, with the actionlint and zizmor of CI | a change of `.github` |
 | `./bin/check_links.sh` | the links to the web of the docs, the header and the READMEs, with the lychee of CI | a change of a link |
+| `./bin/check_markdown.sh` | the Markdown files of git, with the markdownlint of CI (Node.js 22 or newer); `--fix` fixes what it can | a change of a `.md` file |
 | `./bin/check_spelling.sh` | the spelling of the files of git, with the codespell of CI; `-w` fixes the typos with one correction | always |
 
 The first build takes hours and builds one job at a time (`JOBS` of the Makefile); the next ones only what changed. CI runs all the checks on

@@ -1,0 +1,37 @@
+// The rules of the Markdown files, for the VS Code extension davidanson.vscode-markdownlint and for ./bin/check_markdown.sh.
+// https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md
+{
+    "config": {
+        // no limit to the length of the lines: a paragraph can be one line
+        "MD013": false,
+        // 4 spaces, as the site needs: Python-Markdown does not nest a list that is indented less
+        "MD007": { "indent": 4 },
+        // the changelog has "Added" and "Fixed" again under each version
+        "MD024": { "siblings_only": true },
+        // the title of the front matter is the name of the page in the menu of the site, not a second heading
+        "MD025": { "front_matter_title": "" },
+        // not in lists, where the blank lines would break the list of the site, unless the block had an indent of 4 spaces
+        "MD031": { "list_items": false },
+        // the centered pictures of the README and their captions
+        "MD033": { "allowed_elements": ["a", "br", "code", "i", "img", "p"] }
+    },
+    // not what git ignores, such as the packages in .cache, nor the submodules, which have rules of their own
+    "gitignore": true,
+    "ignores": ["external/**"],
+    // only the first one that matches a file applies
+    "overrides": [
+        {
+            // these start with no title: a page of the site that includes a file of docs/, the end of the release notes, and the
+            // changelog that pub.dev shows
+            "filter": ["docs/mkdocs/docs/guides/*.md", ".github/release-notes.md", "packaging/dart/CHANGELOG.md"],
+            "config": { "MD041": false },
+            "combine": "merge"
+        },
+        {
+            // the tabs and the notes of MkDocs are indented by 4 spaces, which reads as a code block
+            "filter": ["docs/mkdocs/docs/**/*.md"],
+            "config": { "MD046": false },
+            "combine": "merge"
+        }
+    ]
+}
