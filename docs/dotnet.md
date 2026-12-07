@@ -4,16 +4,17 @@ The solution includes C# unit and integration tests and the native ABI sources f
 
 ## Build and test
 
-Build shared libusb 1.0.27 before configuring `monero-c`. Stage the native library and libusb under `runtimes/<rid>/native/`, then pack and test:
+Install the dependencies of [Building monero-c from source](../README.md#building-monero-c-from-source) and build shared libusb 1.0.27. The script builds monero-project, monero-cpp and then monero-c, in `build-dotnet`. Stage the native library and libusb under `runtimes/<rid>/native/`, then pack and test:
 
 ```sh
-cmake -S . -B build-dotnet -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY=/usr/local/lib/libusb-1.0.so
-cmake --build build-dotnet -j1
+BUILD_DIR=build-dotnet ./bin/build_libmonero_c.sh -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY=/usr/local/lib/libusb-1.0.so
 mkdir -p packaging/dotnet-core/runtimes/linux-x64/native packaging/dotnet-core/packages
 cp build-dotnet/libmonero_c.so /usr/local/lib/libusb-1.0.so.0 packaging/dotnet-core/runtimes/linux-x64/native/
 dotnet pack packaging/dotnet-core/monero.pkgproj --configuration Release
-dotnet test monero-c.sln --configuration Release
+MONERO_C_BUILD_DIR="$PWD/build-dotnet" dotnet test monero-c.sln --configuration Release -p:MoneroCSkipNative=true
 ```
+
+`-p:MoneroCSkipNative=true` keeps the solution from building the library again in `build/`, and `MONERO_C_BUILD_DIR` is where the C tests that it lists are.
 
 Unit tests need no daemon. The integration test loads the package and calls `monero_utils_get_ring_size()`. NuGet keeps a package by id and version in `~/.nuget/packages`, so after rebuilding the library under the same version, delete `~/.nuget/packages/monero.native/<version>` before `dotnet test`, or the tests run on the old library.
 
