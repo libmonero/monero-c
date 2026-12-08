@@ -51,16 +51,17 @@ jobs:
 
       - name: Install dependencies
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium openssl@3 zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
-          # openssl is openssl@4 on newer images, which Boost.Asio does not build with, and monero-project and monero-cpp take the prefix of openssl
-          # from brew unless it is given
-          echo "OPENSSL_ROOT_DIR=$(brew --prefix openssl@3)" >> "$GITHUB_ENV"
-          # the newer images also link openssl@4 into brew's prefix, so its headers come before the ones of openssl@3 when another library puts
-          # the prefix in the include path (/opt/homebrew on arm64, /usr/local on intel, where boost is installed too): unlink it
-          # only when it is there: brew prints an error for a formula that is not installed, which the run shows as one
-          if brew list --versions openssl@4 > /dev/null 2>&1; then
-            brew unlink openssl@4
-          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
+          # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
+          echo "OPENSSL_ROOT_DIR=$GITHUB_WORKSPACE/openssl-install" >> "$GITHUB_ENV"
+          # brew has openssl too, for the formulae that depend on it, and links it into its prefix (/opt/homebrew on arm64, /usr/local on intel, where
+          # boost is installed too). Its headers would come before the ones of the OpenSSL below when another library puts the prefix in the include
+          # path: unlink it. Only when it is there: brew prints an error for a formula that is not installed, which the run shows as one
+          for formula in openssl@3 openssl@4; do
+            if brew list --versions "$formula" > /dev/null 2>&1; then
+              brew unlink "$formula"
+            fi
+          done
           # record versions of the brew libraries that get statically linked into the shipped binary
           brew list --versions | sort
 
@@ -102,6 +103,26 @@ jobs:
           sudo make install
           test -s /usr/local/lib/libusb-1.0.0.dylib
 
+      # not the openssl@3 of brew: the images of the two architectures have different versions of it, and the one of intel is on a branch that is no
+      # longer supported. This is the LTS that Linux and Android have. The certificates are in /etc/ssl, as macOS has them, and nothing is loaded
+      # from the disk at run time (no engines and no providers)
+      - name: Install openssl
+        run: |
+          # ccache wraps the compilers, which the links in the libexec of its formula stand for
+          ccache_links="$(brew --prefix ccache)/libexec"
+          if [ -d "$ccache_links" ]; then
+            export PATH="$ccache_links:$PATH"
+          else
+            echo "::warning::ccache has no links in $ccache_links, so this step is not cached"
+          fi
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz" | shasum -a 256 -c
+          tar xzf openssl-3.5.10.tar.gz
+          cd openssl-3.5.10
+          ./config --prefix="$OPENSSL_ROOT_DIR" --openssldir=/etc/ssl --libdir=lib no-shared no-tests no-docs no-dso no-module
+          make -j3
+          make install_sw
+
       - name: Install unbound
         run: |
           # ccache wraps the compilers, which the links in the libexec of its formula stand for
@@ -111,7 +132,7 @@ jobs:
           else
             echo "::warning::ccache has no links in $ccache_links, so this step is not cached"
           fi
-          # the unbound of brew is built with openssl@4 and needs symbols that openssl@3 does not have, so build it, as on Linux, with openssl@3
+          # the unbound of brew is built with openssl@4 and needs symbols that OpenSSL 3 does not have, so build it, as on Linux, with the one above
           curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
           echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | shasum -a 256 -c
           tar xzf unbound-1.26.2.tar.gz
@@ -205,6 +226,14 @@ jobs:
           grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.0.dylib' CMakeCache.txt
           cmake --build . -j3
           cd ..
+
+      # the library has the OpenSSL that was built above and no other, such as the one that brew keeps for its formulae
+      - name: Check the OpenSSL of the library
+        run: |
+          built=$(sed -n 's/^# *define OPENSSL_VERSION_STR *"\(.*\)".*/\1/p' "$OPENSSL_ROOT_DIR/include/openssl/opensslv.h")
+          found=$(strings -a build/libmonero_c.dylib | grep -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | awk '{ print $2 }' | sort -u)
+          echo "built: $built, in the library: $found"
+          test -n "$built" && test "$found" = "$built"
 
       - name: Relocate bundled libusb
         run: |

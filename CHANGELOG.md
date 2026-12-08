@@ -4,6 +4,9 @@
 
 ### Fixed
 
+* The Windows library no longer reads the configuration of OpenSSL from `..\etc\ssl` of the folder of `libmonero_c.dll`. For a program in a folder right
+  under `C:\` that is `C:\etc\ssl`, which any user of the computer can create, and a configuration there makes the program load a DLL. It reads
+  `C:\Program Files\Common Files\SSL`, which only an administrator writes. The release 0.4.0-alpha.1 has the old behavior.
 * The files of a full wallet are never readable for the group and the others, not even for the time between their creation and the `chmod` that came
   after it. The calls that write them (creation, `monero_wallet_save()`, `monero_wallet_close()` with save, `monero_wallet_change_password()` and
   `monero_wallet_move_to()`) run with a umask of 077, and put back the one that was there when the last of them returns. The umask belongs to the process,
@@ -27,6 +30,9 @@
 * The libraries are built with OpenSSL 3.5.10 on Linux and Android, and with unbound 1.26.2 on Linux, Android and macOS, for the security fixes that
   came after OpenSSL 3.5.7 and unbound 1.22.0.
 * expat 2.11.0 on Linux and Android, and libsodium 1.0.22 on Android.
+* The macOS and Windows libraries are built with OpenSSL 3.5.10 too, instead of the one of Homebrew and of MSYS2, which on Intel Macs and on Windows was
+  on 3.6, a branch that is no longer supported. The macOS libraries look for the certificates in `/etc/ssl` and not in the directory of Homebrew.
+  `SSL_CERT_FILE` and `SSL_CERT_DIR` choose others, as before.
 
 ### Added
 

@@ -8,8 +8,8 @@
 # On 2026-11-13 monero-cpp had the numbers that this file had then: its Build workflow (woodser/monero-cpp, run 43418483944 on master) records them
 # on the same runners (macos-15 and macos-15-intel), and it pins none. It doesn't install ccache and libevent, which this build does (libevent is
 # linked by the static build of monero-c), and libnghttp2 comes there with another formula. It installs miniupnpc, which this build doesn't, since
-# monero-project no longer uses it. It unlinks openssl@4 as this build does, and unbound too. When the numbers of monero-cpp change, read the run of
-# its Build workflow, and change them here too.
+# monero-project no longer uses it, and it takes OpenSSL from brew, which this build compiles (build-macos.yml), so openssl@3 is not here. It
+# unlinks unbound too. When the numbers of monero-cpp change, read the run of its Build workflow, and change them here too.
 #
 # <architecture, as uname -m says it> <formula> <version, as brew list --versions says it>
 arm64 expat 2.11.0
@@ -18,7 +18,6 @@ arm64 libnghttp2 1.71.0
 arm64 libpgm 5.3.128
 arm64 libsodium 1.0.22
 arm64 libunwind-headers 201
-arm64 openssl@3 3.5.9
 arm64 protobuf 36.2
 arm64 zeromq 4.3.5_2
 x86_64 expat 2.8.3
@@ -27,6 +26,5 @@ x86_64 libnghttp2 1.70.0
 x86_64 libpgm 5.3.128
 x86_64 libsodium 1.0.22
 x86_64 libunwind-headers 201
-x86_64 openssl@3 3.6.3
 x86_64 protobuf 36.0
 x86_64 zeromq 4.3.5_2

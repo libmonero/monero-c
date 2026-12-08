@@ -162,14 +162,18 @@ sudo apt install git build-essential cmake pkg-config libboost-all-dev libssl-de
 On macOS, with the Xcode command line tools and [Homebrew](https://brew.sh):
 
 ```bash
-brew install cmake libsodium openssl@3 zmq libpgm expat libunwind-headers protobuf libevent libnghttp2 libusb
-export OPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
+brew install cmake libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2 libusb
 ```
 
-Homebrew has no static Boost and hidapi, and its unbound is built with OpenSSL 4, which Boost.Asio does not build with, so build Boost 1.85.0,
-unbound 1.26.2 and hidapi 0.14.0 from source. Unlink `openssl@4` and `unbound` of Homebrew first, if they are installed (`brew unlink`):
+Homebrew has no static Boost and hidapi, and its unbound is built with OpenSSL 4, which Boost.Asio does not build with, so build OpenSSL 3.5.10
+(the LTS), Boost 1.85.0, unbound 1.26.2 and hidapi 0.14.0 from source. Unlink `openssl@3`, `openssl@4` and `unbound` of Homebrew first, if they are
+installed (`brew unlink`). The next commands, and the build, find OpenSSL through `OPENSSL_ROOT_DIR`:
 
 ```bash
+curl -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+tar xzf openssl-3.5.10.tar.gz
+export OPENSSL_ROOT_DIR="$HOME/openssl-3.5"
+(cd openssl-3.5.10 && ./config --prefix="$OPENSSL_ROOT_DIR" --openssldir=/etc/ssl --libdir=lib no-shared no-tests no-docs no-dso no-module && make && make install_sw)
 curl -fsSLO https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
 tar xf boost_1_85_0.tar.bz2
 (cd boost_1_85_0 && ./bootstrap.sh --with-libraries=chrono,date_time,filesystem,locale,program_options,regex,serialization,system,thread && sudo ./b2 cxxflags=-fPIC cflags=-fPIC link=static runtime-link=shared boost.locale.icu=off install)
@@ -234,7 +238,15 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    wget https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
    pacman -U mingw-w64-x86_64-libsodium-1.0.22-3-any.pkg.tar.zst mingw-w64-x86_64-zeromq-4.3.5-5-any.pkg.tar.zst
    ```
-5. Build hidapi 0.14.0, which the MINGW64 repository of MSYS2 doesn't have anymore, and libusb 1.0.27:
+5. Build OpenSSL 3.5.10, the LTS that the library links. The package above is only for unbound and the tools: its branch is no longer supported, and
+   it reads its configuration from `..\etc\ssl` of the folder of the DLL, which other users of a computer may be able to create:
+   ```bash
+   wget https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+   tar xzf openssl-3.5.10.tar.gz
+   (cd openssl-3.5.10 && ./Configure mingw64 --prefix="$MINGW_PREFIX/opt/openssl-3.5" --libdir=lib no-shared no-tests no-docs no-dso no-module -fstack-protector-strong -D_FORTIFY_SOURCE=2 && make OPENSSLDIR="C:/Program Files/Common Files/SSL" && make install_sw OPENSSLDIR="C:/Program Files/Common Files/SSL")
+   export OPENSSL_ROOT_DIR="$(cygpath -m "$MINGW_PREFIX/opt/openssl-3.5")"
+   ```
+   Then build hidapi 0.14.0, which the MINGW64 repository of MSYS2 doesn't have anymore, and libusb 1.0.27:
    ```bash
    wget https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
    tar xzf hidapi-0.14.0.tar.gz
@@ -244,7 +256,7 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
    (cd libusb-1.0.27 && ./configure --prefix="$MINGW_PREFIX" --disable-static --enable-shared && make && make install)
    ```
 6. Clone the repo: `git clone --recurse-submodules https://github.com/libmonero/monero-c.git`
-7. Build monero-project, monero-cpp and monero-c. Extra arguments are passed to cmake, e.g. `-DBUILD_TESTS=ON`:
+7. Build monero-project, monero-cpp and monero-c, in a terminal where `OPENSSL_ROOT_DIR` is set as in step 5. Extra arguments are passed to cmake, e.g. `-DBUILD_TESTS=ON`:
    ```bash
    cd monero-c
    ./bin/build_libmonero_c.sh -DBUILD_TESTS=ON
