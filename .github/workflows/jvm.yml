@@ -1,6 +1,6 @@
 # Called by ci.yml after the desktop builds. Checks that the notices cover what the libraries link, strips the Linux libraries, checks that they
-# export the C ABI, and packs the libraries of every platform into a JAR with its POM. The JAR is loaded and its ABI version read on Linux.
-# The release workflow adds the files to the draft release
+# export the C ABI, and packs the libraries of every platform into a JAR with its POM. The library is loaded from the JAR and its ABI version
+# read on every platform that the JAR has. The release workflow adds the files to the draft release
 name: JVM archive
 
 on:
@@ -14,6 +14,8 @@ jobs:
     name: jar
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      abi: ${{ steps.load.outputs.abi }}
 
     steps:
       - name: Checkout repository
@@ -103,10 +105,12 @@ jobs:
 
       # the library and libusb are extracted from the JAR, as a program does, and the library has to be the ABI version of the header
       - name: Load the library from the JAR
+        id: load
         run: |
           abi=$(awk '/#define MONERO_C_ABI_VERSION_(MAJOR|MINOR|PATCH)/ {printf "%s%s", sep, $3; sep="."}' src/utils/monero_c_utils.h)
           java --enable-preview --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/Smoke.java \
             "packaging/jvm/packages/monero-native-jvm-$PACKAGE_VERSION.jar" "$abi"
+          echo "abi=$abi" >> "$GITHUB_OUTPUT"
 
       - name: Upload the JAR
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -117,3 +121,48 @@ jobs:
             packaging/jvm/packages/monero-native-jvm-${{ env.PACKAGE_VERSION }}.pom
           if-no-files-found: error
           retention-days: 7
+
+  # the same load on the other platforms, with the JAR of the job above
+  load:
+    name: jar on ${{ matrix.platform }}
+    needs: jar
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+          - platform: mac-arm64
+            os: macos-15
+          - platform: mac-x86_64
+            os: macos-15-intel
+          - platform: windows
+            os: windows-latest
+
+    steps:
+      - name: Checkout the smoke test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: packaging/jvm/smoke
+
+      - name: Download the JAR
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: monero-native-jvm
+          path: jar
+
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Load the library from the JAR
+        shell: bash
+        env:
+          ABI: ${{ needs.jar.outputs.abi }}
+        run: java --enable-preview --source 21 --enable-native-access=ALL-UNNAMED packaging/jvm/smoke/Smoke.java jar/monero-native-jvm-*.jar "$ABI"
