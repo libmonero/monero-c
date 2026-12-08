@@ -78,7 +78,7 @@ jobs:
 
   library:
     name: Library checks
-    needs: [linux, macos, windows]
+    needs: [linux, macos, windows, android]
     uses: ./.github/workflows/library-checks.yml
 
   dotnet:

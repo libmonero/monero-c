@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks the hardening of a Linux library of monero-c: the segments and the dynamic section, and how many of its functions the compiler protected.
+# Checks the hardening of a Linux or Android library of monero-c: the segments and the dynamic section, and how many of its functions the compiler
+# protected.
 #
 #   check_elf_hardening.sh path/to/libmonero_c.so
 #
@@ -13,6 +14,9 @@
 # endbr64), and far from what a build with no flags has (C: 1.3%, ABI: under 1%, endbr64: under 3%):
 #   measured on x86_64 : stack protector: abi 75.8%, c++ 20.4%, c 15.5%;  endbr64: abi 100%, c++ 59.2%, c 89.0%
 #   measured on arm64  : stack protector: abi 76.3%, c++ 20.2%, c 15.8%  (no endbr64 on arm, and the check of it is for x86_64 only)
+# The Android libraries, which have the same minimums:
+#   measured on x86_64 : stack protector: abi 74.5%, c++ 30.5%, c 15.7%;  endbr64: abi 100%, c++ 91.1%, c 89.8%
+#   measured on arm64  : stack protector: abi 74.3%, c++ 30.5%, c 16.0%
 # A kind that falls under its minimum is a flag that no longer reaches a library, or a library that was built without them.
 set -euo pipefail
 export LC_ALL=C
