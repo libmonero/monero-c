@@ -9,28 +9,30 @@
             "command": "make release",
             "group": { "kind": "build", "isDefault": true },
             // its button of the status bar, as the other ones, is of .vscode/extensions/status-bar-buttons
-            "problemMatcher": ["$gcc"]
+            // the matcher is $gcc without the warnings of external/ and of the headers of the system, which are not of monero-c: Problems and the
+            // counter of the status bar have the ones of monero-c, and the errors wherever they are
+            "problemMatcher": [{ "base": "$gcc", "pattern": { "regexp": "^(?!(?:/usr/|[^:]*\\bexternal/)[^:]*:\\d+:\\d*:?\\s+warning:)(.*?):(\\d+):(\\d*):?\\s+(?:fatal\\s+)?(warning|error):\\s+(.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 } }]
         },
         {
             // the library and the tests in build/, which the tests run on
             "label": "build: monero-c (with tests)",
             "type": "shell",
             "command": "BUILD_DIR=build ./bin/build_libmonero_c.sh -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON",
-            "problemMatcher": ["$gcc"]
+            "problemMatcher": [{ "base": "$gcc", "pattern": { "regexp": "^(?!(?:/usr/|[^:]*\\bexternal/)[^:]*:\\d+:\\d*:?\\s+warning:)(.*?):(\\d+):(\\d*):?\\s+(?:fatal\\s+)?(warning|error):\\s+(.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 } }]
         },
         {
             // the library with the symbols and no optimization, for the debugger, in build-debug/
             "label": "build: monero-c (debug)",
             "type": "shell",
             "command": "make debug",
-            "problemMatcher": ["$gcc"]
+            "problemMatcher": [{ "base": "$gcc", "pattern": { "regexp": "^(?!(?:/usr/|[^:]*\\bexternal/)[^:]*:\\d+:\\d*:?\\s+warning:)(.*?):(\\d+):(\\d*):?\\s+(?:fatal\\s+)?(warning|error):\\s+(.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 } }]
         },
         {
             // the library and the tests with the symbols and no optimization, in build-debug/: the ones that the launch configurations debug
             "label": "build: monero-c (debug, with tests)",
             "type": "shell",
             "command": "BUILD_DIR=build-debug ./bin/build_libmonero_c.sh -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON",
-            "problemMatcher": ["$gcc"]
+            "problemMatcher": [{ "base": "$gcc", "pattern": { "regexp": "^(?!(?:/usr/|[^:]*\\bexternal/)[^:]*:\\d+:\\d*:?\\s+warning:)(.*?):(\\d+):(\\d*):?\\s+(?:fatal\\s+)?(warning|error):\\s+(.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 } }]
         },
         {
             // what the integration tests need to be debugged: the debug build with the tests, and the regtest network
@@ -66,7 +68,7 @@
                 "fileLocation": ["autodetect", "${workspaceFolder}"],
                 "severity": "error",
                 "pattern": { "regexp": "^FAIL (.+?):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
-            }, "$gcc"]
+            }, { "base": "$gcc", "pattern": { "regexp": "^(?!(?:/usr/|[^:]*\\bexternal/)[^:]*:\\d+:\\d*:?\\s+warning:)(.*?):(\\d+):(\\d*):?\\s+(?:fatal\\s+)?(warning|error):\\s+(.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 } }]
         },
         {
             // as in CI: with gcov, in build-coverage/; the report is in build-coverage/coverage_html, and needs lcov
@@ -80,7 +82,7 @@
                 "fileLocation": ["autodetect", "${workspaceFolder}"],
                 "severity": "error",
                 "pattern": { "regexp": "^FAIL (.+?):(\\d+): (.+)$", "file": 1, "line": 2, "message": 3 }
-            }, "$gcc"]
+            }, { "base": "$gcc", "pattern": { "regexp": "^(?!(?:/usr/|[^:]*\\bexternal/)[^:]*:\\d+:\\d*:?\\s+warning:)(.*?):(\\d+):(\\d*):?\\s+(?:fatal\\s+)?(warning|error):\\s+(.*)$", "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5 } }]
         },
         {
             // the regtest node and the wallet RPC server of the integration tests, which answer when the task ends
