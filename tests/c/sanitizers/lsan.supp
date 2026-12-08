@@ -1,3 +1,5 @@
-# monero-cpp's wallet factories leak the wallet when they throw, e.g. on a wrong password
+# monero-cpp's wallet factories leak the wallet when they throw, e.g. on a wrong password, or on a config of the fuzz test, whose inputs change at
+# each run. What the wallet holds is suppressed with it
 # remove once fixed in monero-cpp, see TODO.md
 leak:monero::monero_wallet_full::open_wallet
+leak:monero::monero_wallet_full::create_wallet_from_seed
