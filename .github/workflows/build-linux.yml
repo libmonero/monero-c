@@ -118,10 +118,10 @@ jobs:
         run: |
           # ccache wraps gcc and g++, which the links in /usr/lib/ccache stand for
           export PATH=/usr/lib/ccache:$PATH
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/libexpat/libexpat/releases/download/R_2_7_1/expat-2.7.1.tar.bz2
-          echo "45c98ae1e9b5127325d25186cf8c511fa814078e9efeae7987a574b482b79b3d  expat-2.7.1.tar.bz2" | sha256sum -c
-          tar -xf expat-2.7.1.tar.bz2
-          cd expat-2.7.1
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.bz2
+          echo "e4fad0deffe151dbb4ba23226211a4c607765bebfbe02772db3644a928482777  expat-2.11.0.tar.bz2" | sha256sum -c
+          tar -xf expat-2.11.0.tar.bz2
+          cd expat-2.11.0
           ./configure --enable-static --disable-shared --with-pic
           make
           make install
@@ -243,7 +243,7 @@ jobs:
           cp external/monero-cpp/external/monero-project/external/rapidjson/license.txt dist/licenses/rapidjson-MIT.txt
           cp boost-install/share/doc/boost/LICENSE_1_0.txt dist/licenses/boost-BSL-1.0.txt
           cp openssl-3.5.10/LICENSE.txt dist/licenses/openssl-Apache-2.0.txt
-          cp expat-2.7.1/COPYING dist/licenses/expat-MIT.txt
+          cp expat-2.11.0/COPYING dist/licenses/expat-MIT.txt
           cp unbound-1.26.2/LICENSE dist/licenses/unbound-BSD-3-Clause.txt
           cp libusb-1.0.27/COPYING dist/licenses/libusb-LGPL-2.1.txt
           mkdir -p dist/licenses/source

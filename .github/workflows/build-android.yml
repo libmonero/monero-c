@@ -124,10 +124,10 @@ jobs:
         run: |
           # ccache wraps the compilers of the NDK that autotools take from the environment
           export CC="ccache $CC" CXX="ccache $CXX"
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/libexpat/libexpat/releases/download/R_2_7_1/expat-2.7.1.tar.bz2
-          echo "45c98ae1e9b5127325d25186cf8c511fa814078e9efeae7987a574b482b79b3d  expat-2.7.1.tar.bz2" | sha256sum -c
-          tar -xf expat-2.7.1.tar.bz2
-          cd expat-2.7.1
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.bz2
+          echo "e4fad0deffe151dbb4ba23226211a4c607765bebfbe02772db3644a928482777  expat-2.11.0.tar.bz2" | sha256sum -c
+          tar -xf expat-2.11.0.tar.bz2
+          cd expat-2.11.0
           ./configure --host="$ANDROID_TRIPLE" --prefix="$PREFIX" --enable-static --disable-shared --with-pic --without-docbook --without-examples --without-tests
           make -j3
           make install
@@ -148,10 +148,10 @@ jobs:
         run: |
           # ccache wraps the compilers of the NDK that autotools take from the environment
           export CC="ccache $CC" CXX="ccache $CXX"
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/jedisct1/libsodium/releases/download/1.0.20-RELEASE/libsodium-1.0.20.tar.gz
-          echo "ebb65ef6ca439333c2bb41a0c1990587288da07f6c7fd07cb3a18cc18d30ce19  libsodium-1.0.20.tar.gz" | sha256sum -c
-          tar xzf libsodium-1.0.20.tar.gz
-          cd libsodium-1.0.20
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/jedisct1/libsodium/releases/download/1.0.22-RELEASE/libsodium-1.0.22.tar.gz
+          echo "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349  libsodium-1.0.22.tar.gz" | sha256sum -c
+          tar xzf libsodium-1.0.22.tar.gz
+          cd libsodium-1.0.22
           ./configure --host="$ANDROID_TRIPLE" --prefix="$PREFIX" --enable-static --disable-shared --with-pic
           make -j3
           make install

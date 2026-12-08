@@ -26,6 +26,7 @@
 * A query of transactions with `minHeight` also has the unconfirmed ones. `maxHeight` leaves them out, as before.
 * The libraries are built with OpenSSL 3.5.10 on Linux and Android, and with unbound 1.26.2 on Linux, Android and macOS, for the security fixes that
   came after OpenSSL 3.5.7 and unbound 1.22.0.
+* expat 2.11.0 on Linux and Android, and libsodium 1.0.22 on Android.
 
 ### Added
 
