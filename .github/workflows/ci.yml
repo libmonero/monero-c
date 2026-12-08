@@ -324,10 +324,13 @@ jobs:
           name: build-tsan-linux-x86_64
           path: .
 
+      # TZ is set for the glibc of the container: without it every mktime(), which monero-project calls to restore an account, frees and copies the name of
+      # the time zone again, under a lock of the glibc that ThreadSanitizer does not see, and it reports a data race between two threads
       - name: Run thread tests (ThreadSanitizer)
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/build-tsan
           TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+          TZ: UTC
         run: |
           chmod +x build-tsan/tests/c/unit/monero_c_threads_unit_tests
           ldd_out=$(ldd build-tsan/tests/c/unit/monero_c_threads_unit_tests || true)
