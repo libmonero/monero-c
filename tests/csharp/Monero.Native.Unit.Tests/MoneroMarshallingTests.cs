@@ -74,9 +74,6 @@ public class MoneroMarshallingTests
     [Fact]
     public void CreatesAndReopensAWalletAtANonAsciiPath()
     {
-        // not checked on Windows yet, see the item about the paths in TODO.md
-        if (OperatingSystem.IsWindows()) return;
-
         string directory = NewDirectory();
         try
         {

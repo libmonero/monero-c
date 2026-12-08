@@ -26,6 +26,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <direct.h>
+#include <windows.h>
+#endif
+
 // full wallet methods that need no daemon. Each test creates a wallet from the public test seed
 // of monero-python's config.ini in the working directory and removes its files. Methods that full
 // wallets don't support are checked as errors
@@ -1105,12 +1110,89 @@ static void test_wallet_files_in_memory(void) {
   remove_files(path);
 }
 
+// remove() reads a path in the ANSI code page on Windows, so it doesn't find the file of a UTF-8 one. A directory has to be empty
+static void remove_utf8(const char* path, bool directory) {
+#ifdef _WIN32
+  wchar_t wide[256];
+  if (MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 256) == 0) return;
+  if (directory) _wrmdir(wide);
+  else _wremove(wide);
+#else
+  (void) directory;
+  remove(path);
+#endif
+}
+
+static void remove_wallet_utf8(const char* path) {
+  char file[256];
+  remove_utf8(path, false);
+  snprintf(file, sizeof(file), "%s.keys", path);
+  remove_utf8(file, false);
+  snprintf(file, sizeof(file), "%s.address.txt", path);
+  remove_utf8(file, false);
+}
+
+// a path is UTF-8 on every platform. The names have an accented letter, a Cyrillic one and a character that takes two units in UTF-16, and the
+// wallet moves into a directory that doesn't exist yet
+static void test_non_ascii_paths(void) {
+  const char* path = "monero_c_wallet_offline_\xc3\xa8_\xd0\xba_\xf0\x9f\x92\xb0";
+  const char* directory = "monero_c_wallet_offline_dir_\xc3\xa8";
+  const char* moved = "monero_c_wallet_offline_dir_\xc3\xa8/moved_\xc3\xbc";
+  remove_wallet_utf8(path);
+  remove_wallet_utf8(moved);
+  remove_utf8(directory, true);
+
+  monero_wallet* wallet = NULL;
+  bool exists = false;
+  char* json = NULL;
+  EXPECT_OK(monero_wallet_create_from_seed(path, PASSWORD, MAINNET, SEED, NULL, 0, NULL, &wallet));
+  if (wallet != NULL) {
+    EXPECT_OK(monero_wallet_save(wallet));
+    monero_wallet_free(wallet);
+  }
+  EXPECT_OK(monero_wallet_exists(path, &exists));
+  CHECK(exists);
+
+  // a wallet that is there is not written over. The attempt is made with a seed: monero-cpp leaks the wallet of a factory that refuses, and
+  // tests/c/sanitizers/lsan.supp has the one of the seed
+  char refused[256];
+  snprintf(refused, sizeof(refused), "Wallet already exists: %s", path);
+  wallet = NULL;
+  EXPECT_ERR_MSG(monero_wallet_create_from_seed(path, PASSWORD, MAINNET, SEED, NULL, 0, NULL, &wallet), refused);
+  monero_wallet_free(wallet);
+
+  wallet = NULL;
+  EXPECT_OK(monero_wallet_open(path, PASSWORD, MAINNET, &wallet));
+  if (wallet != NULL) {
+    EXPECT_OK(monero_wallet_move_to(wallet, moved, PASSWORD));
+    EXPECT_OK(monero_wallet_get_path(wallet, &json));
+    CHECK(contains(json, moved));
+    monero_utils_free(json);
+    monero_wallet_free(wallet);
+  }
+  exists = false;
+  EXPECT_OK(monero_wallet_exists(moved, &exists));
+  CHECK(exists);
+  exists = true;
+  EXPECT_OK(monero_wallet_exists(path, &exists));
+  CHECK(!exists);
+
+  wallet = NULL;
+  EXPECT_OK(monero_wallet_open(moved, PASSWORD, MAINNET, &wallet));
+  monero_wallet_free(wallet);
+
+  remove_wallet_utf8(path);
+  remove_wallet_utf8(moved);
+  remove_utf8(directory, true);
+}
+
 int main(void) {
   test_wait_for_next_block_timeout();
   test_address_book();
   test_accounts_and_subaddresses();
   test_change_password();
   test_wallet_files_in_memory();
+  test_non_ascii_paths();
   test_regtest_network();
   test_regtest_random_restore_height();
   test_create_from_config();

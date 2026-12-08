@@ -53,6 +53,10 @@
 #include <unistd.h>
 #endif
 
+#if defined(_WIN32)
+#include <boost/nowide/filesystem.hpp>
+#endif
+
 using monero_c::array_of;
 using monero_c::check_json_depth;
 using monero_c::check_mnemonic_length;
@@ -71,6 +75,14 @@ using monero_c::require;
 using monero_c::reset_out;
 using monero_c::safe_str;
 using monero_c::string_array;
+
+#if defined(_WIN32)
+// a path is UTF-8. wallet2 writes the files of a wallet at the wide path that it makes from it, but looks for them with Boost.Filesystem, which
+// reads a narrow path in the ANSI code page unless it is told otherwise: a wallet whose path wasn't ASCII was not found, so it couldn't be opened,
+// and creating another one at that path wrote over it. monero-project tells Boost the same in Wallet::init(), which monero-cpp doesn't call. Boost
+// is linked into the DLL, so the program that loads it keeps its own setting
+static const std::locale utf8_paths = boost::nowide::nowide_filesystem();
+#endif
 
 // holds the base class, so full and keys-only wallets share one handle type
 // monero-cpp has `using namespace monero`, so the C wallet names are written with ::

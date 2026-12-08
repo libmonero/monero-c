@@ -4,6 +4,9 @@
 
 ### Fixed
 
+* A wallet at a path with characters other than ASCII, such as the folder of a user with an accented name, works on Windows. It was written, but
+  not found: it could not be opened, `monero_wallet_exists()` returned false, and **creating a wallet at the same path again wrote over its keys**.
+  The releases up to 0.4.0-alpha.1 have the old behavior: with them, keep wallets at ASCII paths.
 * The Windows library no longer reads the configuration of OpenSSL from `..\etc\ssl` of the folder of `libmonero_c.dll`. For a program in a folder right
   under `C:\` that is `C:\etc\ssl`, which any user of the computer can create, and a configuration there makes the program load a DLL. It reads
   `C:\Program Files\Common Files\SSL`, which only an administrator writes. The release 0.4.0-alpha.1 has the old behavior.

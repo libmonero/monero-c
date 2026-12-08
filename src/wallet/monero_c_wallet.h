@@ -38,6 +38,7 @@ extern "C" {
 // wraps the monero_wallet methods of the same name. A JSON argument can't nest deeper than 64
 // levels. On error the call returns MONERO_ERROR, monero_last_error() gives the message, string,
 // array and handle outputs are NULL, counts are 0 and scalar outputs are unchanged
+// The path of a wallet is UTF-8, on Windows too
 // On POSIX systems, local full-wallet files and their .keys files are made with no permission for
 // the group and the others: the creation, save, close with save, password change and move run with
 // a umask of 077, so the files are never readable for others, even for a moment, and they are set
