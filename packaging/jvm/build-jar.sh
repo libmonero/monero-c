@@ -4,7 +4,7 @@
 # next to it, and the licenses are under META-INF/monero-native/.
 #
 # usage: build-jar.sh <version> <output folder> <platform>=<folder with the build of the platform>...
-# The folder has the files that the Build workflow stages: libmonero_c.so and libusb-1.0.so.0 on Linux, libmonero_c.dylib and
+# The folder has the files that CI stages: libmonero_c.so and libusb-1.0.so.0 on Linux, libmonero_c.dylib and
 # libusb-1.0.0.dylib on macOS, libmonero_c.dll and libusb-1.0.dll on Windows. The DLL is renamed monero_c.dll, as in the NuGet package.
 set -euo pipefail
 

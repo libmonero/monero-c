@@ -1,4 +1,4 @@
-# The macOS build of the library. Called by build.yml
+# The macOS build of the library. Called by ci.yml
 name: Build macOS
 
 on:
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.cpu }}
+    name: ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     # actions: write for the replacement of the ccache, which only main saves
@@ -49,7 +49,7 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - name: Install dependencies
+      - name: Install brew formulae
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
           # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
@@ -80,10 +80,10 @@ jobs:
             ccache-${{ matrix.arch }}-
 
       # the statistics are kept in the cache directory, so reset them to see what this run did
-      - name: Reset the ccache statistics
+      - name: Reset ccache statistics
         run: ccache --zero-stats
 
-      - name: Install libusb 1.0.27
+      - name: Install libusb 1.0.27 (shared)
         run: |
           # ccache wraps the compilers, which the links in the libexec of its formula stand for
           ccache_links="$(brew --prefix ccache)/libexec"
@@ -106,7 +106,7 @@ jobs:
       # not the openssl@3 of brew: the images of the two architectures have different versions of it, and the one of intel is on a branch that is no
       # longer supported. This is the LTS that Linux and Android have. The certificates are in /etc/ssl, as macOS has them, and nothing is loaded
       # from the disk at run time (no engines and no providers)
-      - name: Install openssl
+      - name: Install OpenSSL 3.5.10 (static)
         run: |
           # ccache wraps the compilers, which the links in the libexec of its formula stand for
           ccache_links="$(brew --prefix ccache)/libexec"
@@ -123,7 +123,7 @@ jobs:
           make -j3
           make install_sw
 
-      - name: Install unbound
+      - name: Install unbound 1.26.2 (static)
         run: |
           # ccache wraps the compilers, which the links in the libexec of its formula stand for
           ccache_links="$(brew --prefix ccache)/libexec"
@@ -145,7 +145,7 @@ jobs:
           sudo make install
           test -s "$(brew --prefix)/lib/libunbound.a"
 
-      - name: Install hidapi (static)
+      - name: Install hidapi 0.14.0 (static)
         run: |
           # brew has no static hidapi, so build it from source to get a standalone library
           curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
@@ -166,7 +166,7 @@ jobs:
           path: boost-install
           key: boost-1.85.0-${{ matrix.arch }}-1
 
-      - name: Install boost
+      - name: Install boost 1.85.0 (static)
         if: steps.boost.outputs.cache-hit != 'true'
         run: |
           # ccache wraps the compilers, which the links in the libexec of its formula stand for
@@ -196,7 +196,7 @@ jobs:
       - name: Put boost in /usr/local
         run: sudo cp -R boost-install/. /usr/local/
 
-      - name: Build monero-project
+      - name: Build monero-project (static, Release)
         run: |
           cd external/monero-cpp/external/monero-project
           mkdir -p build/release
@@ -207,7 +207,7 @@ jobs:
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 
-      - name: Build monero-cpp libraries
+      - name: Build monero-cpp
         run: |
           cd external/monero-cpp
           mkdir -p build
@@ -217,7 +217,7 @@ jobs:
           cmake --build . --target monero-cpp-static -j3
           cd ../../..
 
-      - name: Build monero-c library
+      - name: Build the monero-c library
         run: |
           mkdir -p build
           cd build
@@ -235,13 +235,13 @@ jobs:
           echo "built: $built, in the library: $found"
           test -n "$built" && test "$found" = "$built"
 
-      - name: Relocate bundled libusb
+      - name: Relocate the bundled libusb
         run: |
           dependency=$(otool -L build/libmonero_c.dylib | awk '/libusb-1.0/ {print $1; exit}')
           test -n "$dependency" || { echo "libusb is not dynamically linked"; exit 1; }
           install_name_tool -change "$dependency" "@loader_path/libusb-1.0.0.dylib" build/libmonero_c.dylib
 
-      - name: Stage monero-c build
+      - name: Stage the macOS build
         run: |
           mkdir -p dist
           cp build/libmonero_c.dylib dist/
@@ -249,7 +249,7 @@ jobs:
           cp build/tests/c/unit/monero_c_utils_unit_tests build/tests/c/unit/monero_c_daemon_unit_tests dist/
           cp build/tests/c/unit/monero_c_wallet_unit_tests build/tests/c/unit/monero_c_wallet_keys_unit_tests build/tests/c/unit/monero_c_wallet_offline_unit_tests build/tests/c/unit/monero_c_wallet_multisig_unit_tests build/tests/c/unit/monero_c_rpc_connection_unit_tests build/tests/c/unit/monero_c_abi_unit_tests build/tests/c/unit/monero_c_arguments_unit_tests build/tests/c/unit/monero_c_fuzz_unit_tests build/tests/c/unit/monero_c_threads_unit_tests build/tests/c/unit/monero_c_cpp_unit_tests dist/
 
-      - name: Upload monero-c build
+      - name: Upload the macOS build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monero-c-${{ matrix.arch }}
@@ -257,7 +257,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Show the ccache statistics
+      - name: Show ccache statistics
         if: ${{ !cancelled() }}
         run: ccache --show-stats | bin/job_summary.sh "ccache"
 

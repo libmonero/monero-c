@@ -1,4 +1,4 @@
-# Called by build.yml after the macOS builds. Makes the universal XCFramework of the two builds, zips it, and checks it on a Mac: a C program and a
+# Called by ci.yml after the macOS builds. Makes the universal XCFramework of the two builds, zips it, and checks it on a Mac: a C program and a
 # Swift program build against it and print the ABI version. The release workflow adds the zip to the draft release
 name: Apple XCFramework
 
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   xcframework:
-    name: XCFramework
+    name: xcframework
     runs-on: macos-15
     timeout-minutes: 20
 
@@ -20,13 +20,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download macOS x64 native build
+      - name: Download the macOS x86_64 build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-mac-x86_64
           path: artifacts/mac-x86_64
 
-      - name: Download macOS ARM64 native build
+      - name: Download the macOS arm64 build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-mac-arm64

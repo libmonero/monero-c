@@ -1,4 +1,4 @@
-# Called by build.yml for a tag v*: collects what the Build workflow made into a draft GitHub release, with the library of each platform and the
+# Called by ci.yml for a tag v*: collects what the builds of the run made into a draft GitHub release, with the library of each platform and the
 # packages. Nothing is published from here. Publishing the draft by hand runs publish-nuget.yml, which pushes the package to GitHub Packages
 # (the push to nuget.org is off for now)
 name: Release
@@ -11,12 +11,12 @@ permissions:
 
 jobs:
   draft:
-    name: Draft release
+    name: draft
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: write # Creates the draft GitHub release.
-      actions: read # Checks test runs and downloads build artifacts.
+      actions: read # Reads the CI run of main and downloads build artifacts.
       attestations: write # Publishes build provenance attestations.
       id-token: write # Requests an OIDC token for provenance attestations.
 
@@ -37,17 +37,15 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           case "$version" in *-*) echo "PRERELEASE=--prerelease" >> "$GITHUB_ENV" ;; esac
 
-      # the tests don't run on tags: the commit has to be one of main whose Unit tests and Integration tests workflows passed
+      # the tests don't run on tags: the commit has to be one of main whose CI run passed
       - name: Check that the commit is on main and its tests passed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           state=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq '.status')
           case "$state" in identical|behind) ;; *) echo "$GITHUB_SHA is not a commit of main ($state): tag a commit of main"; exit 1 ;; esac
-          for workflow in unit-tests.yml integration-tests.yml; do
-            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&event=push&branch=main&status=success&per_page=1" --jq '.total_count')
-            [ "$passed" -ge 1 ] || { echo "$workflow has no successful run on main for $GITHUB_SHA: tag a commit whose tests passed"; exit 1; }
-          done
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&status=success&per_page=1" --jq '.total_count')
+          [ "$passed" -ge 1 ] || { echo "CI has no successful run on main for $GITHUB_SHA: tag a commit whose tests passed"; exit 1; }
 
       - name: Download the builds
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

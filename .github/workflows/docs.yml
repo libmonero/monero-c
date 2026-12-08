@@ -1,65 +1,34 @@
 name: Docs
 
-# Builds the docs after the integration tests of main, and publishes them with the coverage report: the MkDocs site of docs/mkdocs, with the Doxygen
-# reference in doxygen/ and the coverage report in coverage/. It starts with the push to main, next to the test workflows, and waits for the
-# Integration tests run of the same commit (a workflow_run that checks out the code of the run that started it is what a fork could use to run
-# its code with the token of the repository). A pull request doesn't run this workflow: docs-check.yml builds the site of a pull request
+# Builds the docs: the MkDocs site of docs/mkdocs, with the Doxygen reference in doxygen/ and the coverage report in coverage/. ci.yml calls it on main,
+# after its coverage job, and the site is published to GitHub Pages with the report of that run: every push to main runs CI, so the site is always the
+# one of the last commit. Pull requests only build it, to see that it still builds. To publish it again, re-run the docs job of the CI run of main.
 on:
-  push:
+  pull_request:
     branches: [main]
-  workflow_dispatch:
+    paths:
+      - 'docs/**'
+      - 'src/**/*.h'
+      - 'README.md'
+      - 'Makefile'
+      - '.github/workflows/docs.yml'
+  workflow_call:
 
+# A new push to a pull request cancels the previous run. Runs that are not from a pull request get their own group so they are never cancelled or
+# replaced. The name is written here and is not github.workflow: when ci.yml calls this workflow, that is "CI", and the group would be the one of the
+# run of CI that is calling it.
 concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  group: docs-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
-  actions: read # Finds and downloads coverage artifacts from integration tests.
 
 jobs:
-  wait-tests:
-    name: Wait for the Integration tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 130
-    outputs:
-      run-id: ${{ steps.wait.outputs.run-id }}
-    steps:
-      # a manual run has no tests to wait for, and publishes the docs without the coverage report
-      - name: Wait for the Integration tests run of this commit
-        id: wait
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          RUN_ID=""
-          for _ in $(seq 1 30); do
-            RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/integration-tests.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" --jq '.workflow_runs[0].id // empty' || true)
-            if [ -n "$RUN_ID" ]; then break; fi
-            sleep 20
-          done
-          if [ -z "$RUN_ID" ]; then echo "no Integration tests run for $GITHUB_SHA"; exit 1; fi
-          echo "Waiting for $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
-          # the same pause as wait-build.yml, which shares the requests of the token with this job
-          for _ in $(seq 1 10); do
-            gh run watch "$RUN_ID" --interval 180 > /dev/null && break
-            sleep 60
-          done
-          RESULT=$(gh run view "$RUN_ID" --json status,conclusion --jq 'if .status == "completed" then .conclusion else .status end')
-          if [ "$RESULT" != "success" ]; then
-            echo "Integration tests run $RUN_ID did not succeed: $RESULT"; exit 1
-          fi
-          echo "run-id=$RUN_ID" >> "$GITHUB_OUTPUT"
-
   build:
-    name: Build the docs
-    needs: wait-tests
+    name: build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    permissions:
-      contents: read
-      actions: read # Downloads the coverage artifact produced by integration tests.
     outputs:
       # the name of the artifact of the site, for the deploy: also when it is run again alone, the one of the build that made it
       pages_artifact: github-pages-${{ github.run_attempt }}
@@ -74,7 +43,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install MkDocs
+      - name: Install mkdocs and its plugins
         run: pip install --require-hashes -r docs/mkdocs/requirements.txt
 
       - name: Install Doxygen
@@ -97,34 +66,32 @@ jobs:
           cp donate.png docs/html/
           cp -r docs/html docs/mkdocs/site/doxygen
 
-      - name: Download coverage report
-        id: coverage
-        if: needs.wait-tests.outputs.run-id != ''
-        continue-on-error: true
+      # the report of the coverage job of the CI run that called this workflow, at coverage/
+      - name: Download the coverage reports
+        if: github.event_name != 'pull_request'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage-reports
           path: coverage-reports
-          github-token: ${{ github.token }}
-          run-id: ${{ needs.wait-tests.outputs.run-id }}
 
-      - name: Add coverage report to the docs
-        if: steps.coverage.outcome == 'success'
+      - name: Add the coverage reports to the site
+        if: github.event_name != 'pull_request'
         run: |
           mkdir -p docs/mkdocs/site/coverage
           cp -r coverage-reports/coverage_html/. docs/mkdocs/site/coverage/
 
       # one for each attempt: a run again adds its artifact to the ones of the run, and deploy-pages fails with two of a name
-      - name: Upload Pages artifact
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           name: github-pages-${{ github.run_attempt }}
           path: docs/mkdocs/site
 
   deploy:
-    name: Deploy to GitHub Pages
+    name: deploy
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

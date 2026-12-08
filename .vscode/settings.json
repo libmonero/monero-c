@@ -1,9 +1,7 @@
 {
-    // the workflows that GitHub Actions pins in its view, the ones of every change
+    // the workflow that GitHub Actions pins in its view, the one of every change
     "github-actions.workflows.pinned.workflows": [
-        ".github/workflows/build.yml",
-        ".github/workflows/unit-tests.yml",
-        ".github/workflows/integration-tests.yml"
+        ".github/workflows/ci.yml"
     ],
 
     // monero-project, the builds and the caches have too many files to watch and to index

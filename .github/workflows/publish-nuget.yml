@@ -1,5 +1,5 @@
 # Pushes Monero.Native to GitHub Packages when a draft release is published, and to nuget.org once that job is turned on again (it is off for now,
-# see below). The package is the one that the Build workflow made for the tag and that the release carries, so what is pushed is what the release
+# see below). The package is the one that CI made for the tag and that the release carries, so what is pushed is what the release
 # lists and what its checksums cover. There is no stored key: the nuget.org job asks GitHub for an OIDC token, nuget.org checks it against the Trusted Publishing policy of the organization and answers with an API key that
 # lasts one hour, and the GitHub Packages job pushes with the token of the run. The environment nuget can be set to ask a reviewer before the nuget.org
 # job runs. The two jobs do not wait for each other, so a registry that refuses or hides the package does not stop the other one

@@ -4,7 +4,7 @@
 # the folder of the XCFramework, because libmonero_c finds it at @loader_path. Run it on macOS, which has lipo, codesign and xcodebuild.
 #
 # usage: build-xcframework.sh <version> <output folder> <x86_64 build folder> <arm64 build folder>
-# The build folders are the ones that the Build workflow uploads for macOS: libmonero_c.dylib and libusb-1.0.0.dylib.
+# The build folders are the ones that CI uploads for macOS: libmonero_c.dylib and libusb-1.0.0.dylib.
 set -euo pipefail
 
 if [ "$#" -ne 4 ]; then

@@ -1,4 +1,4 @@
-# Called by build.yml after the Android build. Strips the libraries, checks that they export the C ABI and that the notices cover what they link,
+# Called by ci.yml after the Android build. Strips the libraries, checks that they export the C ABI and that the notices cover what they link,
 # and packs them into an Android archive (AAR) with its POM. The release workflow adds the files to the draft release
 name: Android archive
 
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   aar:
-    name: AAR
+    name: aar
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 
@@ -20,13 +20,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download the Android builds
+      - name: Download the Android arm64 build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-android-arm64
           path: artifacts/arm64-v8a
 
-      - name: Download the x86_64 Android build
+      - name: Download the Android x86_64 build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-android-x86_64

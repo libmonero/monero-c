@@ -1,4 +1,4 @@
-# The Android build of the library. Called by build.yml. It cross-compiles with the NDK on Linux, for the two ABIs that an app ships
+# The Android build of the library. Called by ci.yml. It cross-compiles with the NDK on Linux, for the two ABIs that an app ships
 # (arm64-v8a for devices and x86_64 for the emulator), and links the dependencies statically so that the library needs only the system
 name: Build Android
 
@@ -87,7 +87,7 @@ jobs:
             ccache-${{ matrix.arch }}-
 
       # the statistics are kept in the cache directory, so reset them to see what this run did
-      - name: Reset the ccache statistics
+      - name: Reset ccache statistics
         run: ccache --zero-stats
 
       - name: Install the NDK
@@ -108,7 +108,7 @@ jobs:
             echo "CMAKE_ANDROID=-DCMAKE_TOOLCHAIN_FILE=$ndk/build/cmake/android.toolchain.cmake -DANDROID_ABI=$ANDROID_ABI -DANDROID_PLATFORM=android-$ANDROID_API -DANDROID_STL=c++_static -DCMAKE_FIND_ROOT_PATH=$PREFIX -DCMAKE_C_FLAGS=-I$PREFIX/include -DCMAKE_CXX_FLAGS=-I$PREFIX/include"
           } >> "$GITHUB_ENV"
 
-      - name: Install openssl
+      - name: Install OpenSSL 3.5.10 (static)
         run: |
           # Android keeps its certificates in /system/etc/security/cacerts, which the library points SSL_CERT_DIR at
           wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
@@ -120,7 +120,7 @@ jobs:
           make -j3 CC="ccache $CC"
           make install_sw
 
-      - name: Install expat
+      - name: Install expat 2.11.0 (static)
         run: |
           # ccache wraps the compilers of the NDK that autotools take from the environment
           export CC="ccache $CC" CXX="ccache $CXX"
@@ -132,7 +132,7 @@ jobs:
           make -j3
           make install
 
-      - name: Install unbound
+      - name: Install unbound 1.26.2 (static)
         run: |
           # ccache wraps the compilers of the NDK that autotools take from the environment
           export CC="ccache $CC" CXX="ccache $CXX"
@@ -144,7 +144,7 @@ jobs:
           make -j3
           make install
 
-      - name: Install libsodium
+      - name: Install libsodium 1.0.22 (static)
         run: |
           # ccache wraps the compilers of the NDK that autotools take from the environment
           export CC="ccache $CC" CXX="ccache $CXX"
@@ -157,7 +157,7 @@ jobs:
           make install
 
       # monero-project needs it to configure, and the library does not link it
-      - name: Install zeromq
+      - name: Install zeromq 4.3.5 (static)
         run: |
           wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/zeromq/libzmq/releases/download/v4.3.5/zeromq-4.3.5.tar.gz
           echo "6653ef5910f17954861fe72332e68b03ca6e4d9c7160eb3a8de5a5a913bfab43  zeromq-4.3.5.tar.gz" | sha256sum -c
@@ -179,7 +179,7 @@ jobs:
           path: boost-install
           key: boost-1.85.0-${{ matrix.arch }}-api${{ matrix.api }}-ndk${{ env.NDK_VERSION }}-2
 
-      - name: Install boost
+      - name: Install boost 1.85.0 (static)
         if: steps.boost.outputs.cache-hit != 'true'
         run: |
           # PIC static boost, same version on all platforms (no distro boost so headers and archives match)
@@ -203,7 +203,7 @@ jobs:
       - name: Put boost in the prefix
         run: cp -R boost-install/. "$PREFIX/"
 
-      - name: Build monero-project
+      - name: Build monero-project (static, Release)
         run: |
           cd external/monero-cpp/external/monero-project
           mkdir -p build/release
@@ -217,7 +217,7 @@ jobs:
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 
-      - name: Build monero-cpp libraries
+      - name: Build monero-cpp
         run: |
           cd external/monero-cpp
           mkdir -p build
@@ -228,7 +228,7 @@ jobs:
           cd ../../..
 
       # the tests are not built: the runner can not run a library of Android
-      - name: Build monero-c library
+      - name: Build the monero-c library
         run: |
           mkdir -p build
           cd build
@@ -237,7 +237,7 @@ jobs:
           cmake --build . -j3
           cd ..
 
-      - name: Verify library
+      - name: Verify the library
         run: |
           file build/libmonero_c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file build/libmonero_c.so)"; exit 1; }
           llvm-readelf -d build/libmonero_c.so | grep NEEDED
@@ -252,12 +252,12 @@ jobs:
           # it exports the functions of monero_c.symbols and nothing else
           cmake -DLIBRARY=build/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -DNM=llvm-nm -P tests/c/abi/check_symbols.cmake
 
-      - name: Stage monero-c build
+      - name: Stage the Android build
         run: |
           mkdir -p dist
           cp build/libmonero_c.so dist/
 
-      - name: Upload monero-c build
+      - name: Upload the Android build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monero-c-${{ matrix.arch }}
@@ -265,7 +265,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Show the ccache statistics
+      - name: Show ccache statistics
         if: ${{ !cancelled() }}
         run: ccache --show-stats | bin/job_summary.sh "ccache"
 

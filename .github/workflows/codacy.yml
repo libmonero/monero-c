@@ -4,7 +4,7 @@ on:
   # no checkout here: the job only downloads the coverage artifact and sends it, and the token of the project is in one step. The artifact is data
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows:
-      - Integration tests
+      - CI
     types:
       - completed
 
@@ -18,12 +18,12 @@ permissions:
 jobs:
   report-coverage-linux:
     name: Report the coverage of Linux x86_64
-    if: github.repository == 'libmonero/monero-c' && github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+    if: github.repository == 'libmonero/monero-c' && github.event.workflow_run.conclusion != 'cancelled' && (github.event.workflow_run.event == 'pull_request' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: codacy
     env:
-      # the commit that Coverage tested, which is the head of the pull request
+      # the commit that the coverage job tested, which is the head of the pull request
       COMMIT_UUID: ${{ github.event.workflow_run.head_sha }}
     steps:
       - name: Download coverage report

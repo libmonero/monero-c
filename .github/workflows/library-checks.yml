@@ -1,4 +1,4 @@
-# What the built library links against and exports, on the artifacts of the platform builds of the same run. Called by build.yml
+# What the built library links against and exports, on the artifacts of the platform builds of the same run. Called by ci.yml
 name: Library checks
 
 on:
@@ -20,12 +20,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: Linux x86_64
+          - platform: linux-x86_64
             os: ubuntu-24.04
             artifact: linux-x86_64
             filearch: x86-64
             glibc_floor: GLIBC_2.34
-          - platform: Linux arm64
+          - platform: linux-arm64
             os: ubuntu-24.04-arm
             artifact: linux-arm64
             filearch: aarch64
@@ -37,14 +37,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download monero-c build
+      - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-${{ matrix.artifact }}
           path: artifact
 
       # 2.34 is the release that moved the pthread and dl functions into libc.so.6. A newer version means that a library of the build calls something newer, as unbound did with arc4random
-      - name: Check runtime dependencies
+      - name: Check the runtime dependencies
         env:
           LD_LIBRARY_PATH: ${{ github.workspace }}/artifact
         run: |
@@ -65,13 +65,13 @@ jobs:
           fi
           printf '%s\n' "$ldd_out" | grep -q 'libusb-1.0.so.0 =>' || { echo "libusb is not dynamically linked"; exit 1; }
 
-      - name: Check exported symbols
+      - name: Check the exported symbols
         run: cmake -DLIBRARY=artifact/libmonero_c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
 
       # the segments, the dynamic section, and how many functions of each kind (the C ABI, C++, C) have a stack protector and a landing pad of the
       # branch protection, which the build of 0.3.0 had in the ones of monero-project and Boost and in none of the others. It reads the symbols
       # of the library of the build, which the archives don't have, since they are stripped
-      - name: Check ELF hardening
+      - name: Check the hardening of the library
         run: tests/c/abi/check_elf_hardening.sh artifact/libmonero_c.so
 
       # the symbols file and the table of the argument tests are written from the headers, so a function that is added or changed is in both
@@ -89,10 +89,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: Android x86_64
+          - platform: android-x86_64
             os: ubuntu-24.04
             artifact: android-x86_64
-          - platform: Android arm64
+          - platform: android-arm64
             os: ubuntu-24.04-arm
             artifact: android-arm64
 
@@ -102,13 +102,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download monero-c build
+      - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-${{ matrix.artifact }}
           path: artifact
 
-      - name: Check ELF hardening
+      - name: Check the hardening of the library
         run: tests/c/abi/check_elf_hardening.sh artifact/libmonero_c.so
 
   library-macos:
@@ -122,11 +122,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macOS arm64
+          - platform: mac-arm64
             os: macos-15
             artifact: mac-arm64
             filearch: arm64
-          - platform: macOS x86_64
+          - platform: mac-x86_64
             os: macos-15-intel
             artifact: mac-x86_64
             filearch: x86_64
@@ -137,13 +137,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download monero-c build
+      - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-${{ matrix.artifact }}
           path: artifact
 
-      - name: Check runtime dependencies
+      - name: Check the runtime dependencies
         run: |
           lipo -archs artifact/libmonero_c.dylib | grep -qx "$EXPECTED_ARCH" || { echo "wrong native library architecture: $(lipo -archs artifact/libmonero_c.dylib)"; exit 1; }
           otool -l artifact/libmonero_c.dylib | grep -q 'minos 11.0' || { echo "unexpected macOS deployment target"; exit 1; }
@@ -157,15 +157,15 @@ jobs:
           fi
           printf '%s\n' "$dependencies" | grep -Fxq '@loader_path/libusb-1.0.0.dylib' || { echo "libusb is not bundled dynamically"; exit 1; }
 
-      - name: Check exported symbols
+      - name: Check the exported symbols
         run: cmake -DLIBRARY=artifact/libmonero_c.dylib -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
 
       # the canary: the library imports the handler and the guard, and many functions call the handler
-      - name: Check hardening
+      - name: Check the hardening of the library
         run: tests/c/abi/check_macho_hardening.sh artifact/libmonero_c.dylib
 
   library-windows:
-    name: Windows x86_64
+    name: windows
     runs-on: windows-latest
     timeout-minutes: 20
 
@@ -180,7 +180,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download monero-c build
+      - name: Download the build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-windows
@@ -188,7 +188,7 @@ jobs:
 
       # the package database is updated, as the build job does: the one of the MSYS2 installer is weeks old, and a package that MSYS2 publishes again
       # under the same name fails its checksum
-      - name: Setup MSYS2 MINGW64
+      - name: Install MSYS2 and its MINGW64 packages
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: MINGW64
@@ -198,7 +198,7 @@ jobs:
             mingw-w64-x86_64-ntldd
 
       # ntldd looks for the libusb DLL next to the library, as the build job finds it in MINGW_PREFIX
-      - name: Check runtime dependencies
+      - name: Check the runtime dependencies
         run: |
           objdump -f artifact/libmonero_c.dll | grep -q "x86-64" || { echo "wrong native library architecture"; exit 1; }
           ntldd_out=$(ntldd artifact/libmonero_c.dll)
@@ -214,5 +214,5 @@ jobs:
 
       # the image flags (ASLR, DEP), how many functions of each kind have a stack protector, and the exports: the C ABI and nothing else. It reads
       # the symbols of the DLL of the build
-      - name: Check hardening and exports
+      - name: Check the hardening and the exports of the library
         run: bash tests/c/abi/check_pe_hardening.sh artifact/libmonero_c.dll tests/c/abi/monero_c.symbols

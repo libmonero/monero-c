@@ -57,7 +57,7 @@ target_link_libraries(app monero_c::monero_c)
 
 ## Build
 
-The Build workflow makes the archive after the Android libraries, and the release workflow adds it to the draft release. To make it by hand from libraries that were built with the NDK:
+CI makes the archive after the Android libraries, and the release workflow adds it to the draft release. To make it by hand from libraries that were built with the NDK:
 
 ```sh
 packaging/android/build-aar.sh <version> packaging/android/packages \

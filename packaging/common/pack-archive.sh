@@ -3,7 +3,7 @@
 # goes with it, the public headers under include/ and the licenses, as a .zip on Windows and a .tar.gz on the other platforms.
 #
 # usage: pack-archive.sh <version> <platform> <build folder> <licenses folder> <output folder>
-# The build folder is the one that the Build workflow uploads for the platform, and the files lib* of it are packed.
+# The build folder is the one that CI uploads for the platform, and the files lib* of it are packed.
 set -euo pipefail
 
 if [ "$#" -ne 5 ]; then

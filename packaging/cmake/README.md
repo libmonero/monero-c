@@ -56,7 +56,7 @@ cmake --build build
 
 A version with a prerelease, such as `0.2.0-alpha.1`, is `0.2.0~alpha.1` in the package, which sorts it before `0.2.0`. A build with `MONERO_C_STATIC_DEPENDENCIES` links libusb as a shared library and the rest statically, so the `.deb` says that it depends on `libc6`, `libstdc++6`, `libgcc-s1` and `libusb-1.0-0`; another build gets the dependencies from the libraries that it links. Pass `-DMONERO_C_LICENSES_DIR=<folder>` with the license texts of the statically linked dependencies, as the CI does, to put them in the package.
 
-The Build workflow makes the `.deb` for x86-64 and ARM64 on Debian 12 and adds them to the draft release. The `.rpm` settings are not run in the CI.
+CI makes the `.deb` for x86-64 and ARM64 on Debian 12 and adds them to the draft release. The `.rpm` settings are not run in the CI.
 
 ## Limits
 

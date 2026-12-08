@@ -27,8 +27,8 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 1. In a branch, set `MoneroNativeVersion` and `version` in `packaging/dart/pubspec.yaml`, set the ABI version in the three places above, and add a section `## <version> (<date>)` to
    [`CHANGELOG.md`](CHANGELOG.md), and a section `## <version>` to [`packaging/dart/CHANGELOG.md`](packaging/dart/CHANGELOG.md), which the Dart package carries.
    The release notes are the section of `CHANGELOG.md`, followed by [`.github/release-notes.md`](.github/release-notes.md), which says which file is for what and how to verify a download and is the same for every release. Write in the section what a user of the library has to know.
-2. Merge the branch to `main` and wait for Build, Unit tests and Integration tests to pass on the merge commit. The release refuses a commit
-   whose Unit tests or Integration tests workflow has no successful run, because they don't run on tags.
+2. Merge the branch to `main` and wait for CI to pass on the merge commit. The release refuses a commit that has no successful run of CI on
+   `main`, because the tests don't run on tags.
 3. Tag that commit on `libmonero/monero-c` and push the tag:
 
    ```sh
@@ -36,7 +36,7 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
    git push <remote of libmonero/monero-c> v0.1.1-alpha.1
    ```
 
-4. Build runs on the tag, and its job `Release` creates a **draft** GitHub release. The job fails when the tag and `MoneroNativeVersion`
+4. CI runs on the tag, and its job `release` creates a **draft** GitHub release. The job fails when the tag and `MoneroNativeVersion`
    differ, when the commit is not on `main`, and when the changelog has no section for the version. The draft has:
    * `monero-c-<version>-<platform>.tar.gz` (`.zip` for Windows) for `linux-x86_64`, `linux-arm64`, `mac-x86_64`, `mac-arm64`, `windows`,
      `android-arm64` and `android-x86_64`, each with the library, libusb where it has one, the public headers and the licenses. The Dart

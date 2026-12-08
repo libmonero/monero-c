@@ -4,9 +4,9 @@
     ./bin/check_pins.py              the files agree, and there is no newer release that nobody looked at
     ./bin/check_pins.py --offline    only that the files agree
 
-A pin is the version in the name of the file that a workflow downloads, such as openssl-3.5.10.tar.gz. Every file that has the pin of a library
-must have the same version, the README too, whose commands are the ones of the build. When the project of a library has a newer release, the check
-fails until the pin follows it, or bin/pins_held.txt names that release with the reason to stay behind.
+A pin is the version in the name of the file that a workflow downloads, such as openssl-3.5.10.tar.gz, and in the name of the step that builds it.
+Every file that has the pin of a library must have the same version, the README too, whose commands are the ones of the build. When the project of a
+library has a newer release, the check fails until the pin follows it, or bin/pins_held.txt names that release with the reason to stay behind.
 
 The MSYS2 packages of bin/msys2_pins.txt and the Debian image of the container jobs change every few weeks and are fixed on purpose, so what is
 newer of them is listed and fails nothing. The brew formulae of macOS are checked by the build (packaging/common/check-brew-versions.sh), and the
@@ -35,7 +35,7 @@ LINUX = ".github/workflows/build-linux.yml"
 ANDROID = ".github/workflows/build-android.yml"
 MACOS = ".github/workflows/build-macos.yml"
 WINDOWS = ".github/workflows/build-windows.yml"
-CONTAINERS = (LINUX, ".github/workflows/unit-tests.yml", ".github/workflows/integration-tests.yml")
+CONTAINERS = (LINUX, ".github/workflows/ci.yml")
 
 VERSION = r"(\d+\.\d+\.\d+)"
 
@@ -48,26 +48,33 @@ def msys2(name):
     return rf"mingw-w64-x86_64-{name}-{VERSION}-"
 
 
+def step(name, kind="static"):
+    """The name of a step of a build, which says the version too."""
+    return rf"- name: Install {name} {VERSION} \({kind}\)"
+
+
 # name, repository on GitHub, the tags of its releases, and where its version is pinned: (pattern, files)
 LIBRARIES = (
     # the 3.5 branch is the LTS, which is supported until 2030
     ("openssl", "openssl/openssl", r"openssl-(3\.5\.\d+)",
-     [(tarball("openssl", "tar.gz"), (LINUX, ANDROID, MACOS, WINDOWS, README))]),
+     [(tarball("openssl", "tar.gz"), (LINUX, ANDROID, MACOS, WINDOWS, README)), (step("OpenSSL"), (LINUX, ANDROID, MACOS, WINDOWS))]),
     ("unbound", "NLnetLabs/unbound", rf"release-{VERSION}",
-     [(tarball("unbound", "tar.gz"), (LINUX, ANDROID, MACOS, README)), (msys2("unbound"), (MSYS2_PINS, README))]),
+     [(tarball("unbound", "tar.gz"), (LINUX, ANDROID, MACOS, README)), (msys2("unbound"), (MSYS2_PINS, README)),
+      (step("unbound"), (LINUX, ANDROID, MACOS))]),
     ("expat", "libexpat/libexpat", r"R_(\d+_\d+_\d+)",
-     [(tarball("expat", "tar.bz2"), (LINUX, ANDROID)), (msys2("expat"), (MSYS2_PINS,))]),
+     [(tarball("expat", "tar.bz2"), (LINUX, ANDROID)), (msys2("expat"), (MSYS2_PINS,)), (step("expat"), (LINUX, ANDROID))]),
     ("libsodium", "jedisct1/libsodium", rf"{VERSION}-RELEASE",
-     [(tarball("libsodium", "tar.gz"), (ANDROID,)), (msys2("libsodium"), (MSYS2_PINS, README))]),
+     [(tarball("libsodium", "tar.gz"), (ANDROID,)), (msys2("libsodium"), (MSYS2_PINS, README)), (step("libsodium"), (ANDROID,))]),
     ("zeromq", "zeromq/libzmq", rf"v{VERSION}",
-     [(tarball("zeromq", "tar.gz"), (ANDROID,)), (msys2("zeromq"), (MSYS2_PINS, README))]),
+     [(tarball("zeromq", "tar.gz"), (ANDROID,)), (msys2("zeromq"), (MSYS2_PINS, README)), (step("zeromq"), (ANDROID,))]),
     # Windows has the Boost of MSYS2, which is another one. The key of the cache of the build has to follow the version
     ("boost", "boostorg/boost", rf"boost-{VERSION}",
-     [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, MACOS))]),
+     [(r"\bboost_(\d+_\d+_\d+)\.tar\.bz2", (LINUX, ANDROID, MACOS, README)), (rf"key: boost-{VERSION}-", (LINUX, ANDROID, MACOS)),
+      (step("boost"), (LINUX, ANDROID, MACOS))]),
     ("libusb", "libusb/libusb", rf"v{VERSION}",
-     [(tarball("libusb", "tar.bz2"), (LINUX, MACOS, WINDOWS, README))]),
+     [(tarball("libusb", "tar.bz2"), (LINUX, MACOS, WINDOWS, README)), (step("libusb", "shared"), (LINUX, MACOS, WINDOWS))]),
     ("hidapi", "libusb/hidapi", rf"hidapi-{VERSION}",
-     [(tarball("hidapi", "tar.gz"), (LINUX, MACOS, WINDOWS, README))]),
+     [(tarball("hidapi", "tar.gz"), (LINUX, MACOS, WINDOWS, README)), (step("hidapi"), (LINUX, MACOS, WINDOWS))]),
 )
 
 

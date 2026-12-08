@@ -57,7 +57,7 @@ A program that is not a Swift package links the library in the folder of the sli
 
 ## Build
 
-The Build workflow makes the zip from the two macOS builds, and the release workflow adds it to the draft release. On a Mac, with the builds of both architectures staged as the workflow does:
+CI makes the zip from the two macOS builds, and the release workflow adds it to the draft release. On a Mac, with the builds of both architectures staged as the workflow does:
 
 ```sh
 packaging/apple/build-xcframework.sh <version> packaging/apple/packages <x86_64 folder> <arm64 folder>

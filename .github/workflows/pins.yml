@@ -10,8 +10,7 @@ on:
     branches: [ main ]
     paths:
       - '.github/workflows/build-*.yml'
-      - '.github/workflows/unit-tests.yml'
-      - '.github/workflows/integration-tests.yml'
+      - '.github/workflows/ci.yml'
       - '.github/workflows/pins.yml'
       - 'bin/check_pins.py'
       - 'bin/pins_held.txt'

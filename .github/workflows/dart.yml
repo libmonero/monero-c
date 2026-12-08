@@ -1,4 +1,4 @@
-# Called by build.yml after the builds. Makes the Dart package as the release does, from the archives of this run, and checks it: the version, the
+# Called by ci.yml after the builds. Makes the Dart package as the release does, from the archives of this run, and checks it: the version, the
 # analysis, the dry run of the publication, and a test on each system that downloads the library from a local server, checks its SHA-256 and loads it
 name: Dart package
 
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   package:
-    name: Package
+    name: dart
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 
@@ -61,7 +61,7 @@ jobs:
           dart pub publish --dry-run
 
   test:
-    name: Test on ${{ matrix.name }}
+    name: dart test (${{ matrix.platform }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -72,18 +72,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux
-            os: ubuntu-24.04
+          - os: ubuntu-24.04
             artifact: monero-c-linux-x86_64
             platform: linux-x86_64
             python: python3
-          - name: macOS
-            os: macos-15
+          - os: macos-15
             artifact: monero-c-mac-arm64
             platform: mac-arm64
             python: python3
-          - name: Windows
-            os: windows-latest
+          - os: windows-latest
             artifact: monero-c-windows
             platform: windows
             python: python
