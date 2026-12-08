@@ -17,7 +17,6 @@ The build workflows keep a ccache directory between runs, so monero-project, mon
 - There is one entry for each key. The save step (`.github/actions/save-ccache`) deletes the entry of the same key **and of the running ref**, then saves. The ref has to be given: the API of GitHub deletes the entries of that key of every ref otherwise, and a manual run on a branch would take away the one of main. The deletion is a `curl`, not `gh`, because the container of the Linux build has no `gh`.
 - The save step runs after the build and after the statistics, and also when the build failed (`!cancelled()`): whatever got compiled is still good.
 - The jobs that save need the permission `actions: write` to delete, in the job of the build and in the job of `ci.yml` that calls it. A pull request from a fork gets a read-only token, and doesn't save anyway.
-- The restore asks for the key, and falls back to the newest entry of `ccache-<name>-`. That prefix is for the entries that were saved with the id of a run in the key, before one entry was kept; once those are gone from the caches of the repository it can be taken out.
 
 ## What to look at when it doesn't help
 

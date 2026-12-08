@@ -93,9 +93,6 @@ jobs:
         with:
           path: /root/.ccache
           key: ccache-${{ matrix.arch }}
-          # the entries that were saved with the id of a run, before one entry was kept
-          restore-keys: |
-            ccache-${{ matrix.arch }}-
 
       # the statistics are kept in the cache directory, so reset them to see what this run did
       - name: Reset ccache statistics
