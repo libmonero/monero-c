@@ -162,7 +162,7 @@ sudo apt install git build-essential cmake pkg-config libboost-all-dev libssl-de
 On macOS, with the Xcode command line tools and [Homebrew](https://brew.sh):
 
 ```bash
-brew install cmake libsodium openssl@3 zmq libpgm miniupnpc expat libunwind-headers protobuf libevent libnghttp2 libusb
+brew install cmake libsodium openssl@3 zmq libpgm expat libunwind-headers protobuf libevent libnghttp2 libusb
 export OPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
 ```
 
