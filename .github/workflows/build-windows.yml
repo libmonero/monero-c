@@ -83,6 +83,12 @@ jobs:
         shell: msys2 {0}
         run: bin/install_msys2_pins.sh libsodium zeromq
 
+      # the rest of the list above, at a version too: expat, protobuf with its abseil, cmake and ccache. After the openssl step, which brings back
+      # the curl and the hiredis that cmake and ccache run with
+      - name: Install expat, protobuf, cmake and ccache (pinned)
+        shell: msys2 {0}
+        run: bin/install_msys2_pins.sh expat protobuf tools
+
       - name: Restore ccache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

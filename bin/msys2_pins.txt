@@ -11,6 +11,11 @@
 #   zeromq     dropped from the mingw64 repository, it needs libsodium
 #   icu        the one that Boost was built with
 #   boost      boost depends on boost-libs without a version, so they are installed together from files
+#   expat      unbound is built with it
+#   protobuf   with the abseil that it was built with, whose version is in the names of its DLLs. Nothing of it is in the library, which is built
+#              without Trezor, but monero-cpp and monero-c look for it
+#   tools      cmake and ccache, which build the library. Their own libraries (jsoncpp, libuv, rhash, cppdap, fmt, xxhash, zstd) come from the
+#              repository, so a new soname of one of them stops cmake or ccache from starting, and the pins have to follow
 toolchain acad5748942953f91a0f2bba03e20437b909366e55949f478f1b2f2d30c726a7 mingw-w64-x86_64-headers-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
 toolchain d24b4e7614756414ae3ef58793265448a3ca7d5fd447a991e9b2facde7b59d75 mingw-w64-x86_64-crt-14.0.0.r375.g9c1abbbf5-1-any.pkg.tar.zst
 toolchain 827363748ce3320683319d860ee4fcfcdbb36baf66aac6dab0ec3822be2d4ff7 mingw-w64-x86_64-binutils-2.47-3-any.pkg.tar.zst
@@ -36,3 +41,8 @@ zeromq cc6774083f8f94d460267ac64165306a6989ea1d35d823c3dbf0c372b2b436ca mingw-w6
 icu 43908bc001071edca02849e65bca94e9fedd5b9984400c7311bfaad9a292d200 mingw-w64-x86_64-icu-76.1-1-any.pkg.tar.zst
 boost 241919a5885a9270d0e0937e71cf5e146c2a8cabecc2714f09248350181cb1b6 mingw-w64-x86_64-boost-1.87.0-3-any.pkg.tar.zst
 boost 5fd77df3e5983ba0d9c689f46151119e0e59b3da6850c5a0ba54068eeae7749c mingw-w64-x86_64-boost-libs-1.87.0-3-any.pkg.tar.zst
+expat 247987b33ccef023e5c0800b1f46238c4529adb7f7d9012b74ea08c3de08103c mingw-w64-x86_64-expat-2.11.0-1-any.pkg.tar.zst
+protobuf 2fb525de7a87f25b4b5cfd2d0c8f2a40c24f7bebfc18aca4dd693e92e624c481 mingw-w64-x86_64-abseil-cpp-20260817.0-1-any.pkg.tar.zst
+protobuf 38d0354a0f1eb3904799ef6b5287330eeda39c96eb1249076edfb733dca92f93 mingw-w64-x86_64-protobuf-36.2-2-any.pkg.tar.zst
+tools 28d343a54d4fe08ef7b41767ef2617d83e6acd2abce949d6a615e477f2ea00ad mingw-w64-x86_64-cmake-4.5.1-2-any.pkg.tar.zst
+tools c3ae80f613eacc700f6c3e70cc374b3689f5667f0f30c19aa49c8afb932a3e36 mingw-w64-x86_64-ccache-4.14.4-1-any.pkg.tar.zst
