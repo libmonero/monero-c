@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the hardening and the exports of the Windows DLL of monero-c. Run it in MSYS2 MINGW64 (it needs objdump and c++filt of binutils, and awk).
+# Checks the hardening and the exports of the Windows DLL of monero-c. Run it in MSYS2 MINGW64 (it needs objdump of binutils, and awk).
 #
 #   check_pe_hardening.sh path/to/libmonero_c.dll [path/to/monero_c.symbols]
 #
@@ -9,9 +9,9 @@
 #    libraries of monero-project, Boost and MSYS2 had it:
 #      measured before it, from the build of 0.4.0: abi 0% (304 functions), c++ 21.9%, c 13.7%
 #      measured with it, on the build of this check: abi 76.3%, c++ 22.5%, c 13.7%
-# 3. The exports: every function of the C ABI, and nothing that isn't Boost.Serialization or Boost.Archive. Those are the 1099 symbols that the
-#    headers of Boost mark with BOOST_SYMBOL_EXPORT and that a .def file doesn't remove (see TODO.md). Any other export, such as a symbol of OpenSSL
-#    or libsodium, fails the check.
+# 3. The exports: every function of the C ABI, and nothing else. The linker also exports the templates of Boost.Serialization that the headers of
+#    Boost mark with BOOST_SYMBOL_EXPORT, which packaging/common/hide-pe-exports.py takes out of the export table of the build of CI. A DLL that is
+#    built by hand has them, and fails this check until the script has run on it.
 set -euo pipefail
 export LC_ALL=C
 
@@ -33,7 +33,7 @@ fail() {
   failed=1
 }
 
-for tool in objdump c++filt awk sort comm; do
+for tool in objdump awk sort comm; do
   command -v "$tool" > /dev/null || { echo "$tool is needed"; exit 2; }
 done
 
@@ -48,17 +48,14 @@ done
 # the names in the export table
 exports=$(sed -n '/Ordinal\/Name Pointer/,$p' <<< "$headers" | awk '/^[ \t]*\[ *[0-9]+\]/ { print $NF }' | sort -u)
 echo "exports: $(wc -l <<< "$exports")"
-exported_abi=$(grep '^monero_' <<< "$exports" || true)
 # a checkout on Windows can turn the line ends of the list into CRLF, which make every name of it different from the ones of the DLL
 expected_names=$(tr -d '\r' < "$expected" | sort -u)
-missing=$(comm -13 <(sort -u <<< "$exported_abi") <(cat <<< "$expected_names"))
-extra=$(comm -23 <(sort -u <<< "$exported_abi") <(cat <<< "$expected_names"))
+missing=$(comm -13 <(cat <<< "$exports") <(cat <<< "$expected_names"))
+extra=$(comm -23 <(cat <<< "$exports") <(cat <<< "$expected_names"))
 [ -z "$missing" ] || fail "missing from the DLL: $(tr '\n' ' ' <<< "$missing")"
-[ -z "$extra" ] || fail "not in $expected: $(tr '\n' ' ' <<< "$extra")"
-foreign=$(grep -v '^monero_' <<< "$exports" | c++filt | grep -Ev '^((vtable|typeinfo|typeinfo name|guard variable|VTT|construction vtable) for )?((non-virtual |virtual )?thunk to )?boost::(serialization|archive)::' || true)
-if [ -n "$foreign" ]; then
-  fail "the DLL exports $(wc -l <<< "$foreign") symbols that are not of the C ABI or of Boost.Serialization and Boost.Archive, such as:"
-  head -n 20 <<< "$foreign"
+if [ -n "$extra" ]; then
+  fail "the DLL exports $(wc -l <<< "$extra") symbols that are not in $expected, such as:"
+  head -n 20 <<< "$extra"
 fi
 
 counts=$(objdump -d --no-show-raw-insn "$library" | awk -f "$here/function_hardening.awk")

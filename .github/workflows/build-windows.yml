@@ -206,6 +206,12 @@ jobs:
           cmake --build . -j3
           cd ..
 
+      # Boost marks templates of Boost.Serialization for export, and the linker adds them to the exports of the C ABI: see the script. The tests
+      # were linked with the import library, and take only functions of the C ABI from the DLL. The python is the one of the runner
+      - name: Export only the C ABI
+        shell: pwsh
+        run: python packaging/common/hide-pe-exports.py build/libmonero_c.dll tests/c/abi/monero_c.symbols
+
       # the library has the OpenSSL that was built above and no other, and its configuration is in the directory that was given
       - name: Check the OpenSSL of the library
         shell: msys2 {0}

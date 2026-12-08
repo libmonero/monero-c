@@ -33,6 +33,7 @@
 * The macOS and Windows libraries are built with OpenSSL 3.5.10 too, instead of the one of Homebrew and of MSYS2, which on Intel Macs and on Windows was
   on 3.6, a branch that is no longer supported. The macOS libraries look for the certificates in `/etc/ssl` and not in the directory of Homebrew.
   `SSL_CERT_FILE` and `SSL_CERT_DIR` choose others, as before.
+* `libmonero_c.dll` exports the functions of the C ABI and nothing else. It also had 1,099 symbols of Boost.Serialization.
 
 ### Added
 

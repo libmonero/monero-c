@@ -212,7 +212,7 @@ jobs:
             exit 1
           fi
 
-      # the image flags (ASLR, DEP), how many functions of each kind have a stack protector, and the exports: the C ABI, and nothing but Boost
-      # that the headers of Boost mark for export. It reads the symbols of the DLL of the build
+      # the image flags (ASLR, DEP), how many functions of each kind have a stack protector, and the exports: the C ABI and nothing else. It reads
+      # the symbols of the DLL of the build
       - name: Check hardening and exports
         run: bash tests/c/abi/check_pe_hardening.sh artifact/libmonero_c.dll tests/c/abi/monero_c.symbols
