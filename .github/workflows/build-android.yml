@@ -111,10 +111,10 @@ jobs:
       - name: Install openssl
         run: |
           # Android keeps its certificates in /system/etc/security/cacerts, which the library points SSL_CERT_DIR at
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/openssl/openssl/releases/download/openssl-3.5.7/openssl-3.5.7.tar.gz
-          echo "a8c0d28a529ca480f9f36cf5792e2cd21984552a3c8e4aa11a24aa31aeac98e8  openssl-3.5.7.tar.gz" | sha256sum -c
-          tar xzf openssl-3.5.7.tar.gz
-          cd openssl-3.5.7
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz" | sha256sum -c
+          tar xzf openssl-3.5.10.tar.gz
+          cd openssl-3.5.10
           ./Configure "$OPENSSL_TARGET" -D__ANDROID_API__="$ANDROID_API" --prefix="$PREFIX" --libdir=lib no-shared no-tests no-docs -fPIC
           # Configure looks for the clang of the NDK by its name, so ccache goes in when it is made
           make -j3 CC="ccache $CC"
@@ -136,10 +136,10 @@ jobs:
         run: |
           # ccache wraps the compilers of the NDK that autotools take from the environment
           export CC="ccache $CC" CXX="ccache $CXX"
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://www.nlnetlabs.nl/downloads/unbound/unbound-1.22.0.tar.gz
-          echo "c5dd1bdef5d5685b2cedb749158dd152c52d44f65529a34ac15cd88d4b1b3d43  unbound-1.22.0.tar.gz" | sha256sum -c
-          tar xzf unbound-1.22.0.tar.gz
-          cd unbound-1.22.0
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
+          echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | sha256sum -c
+          tar xzf unbound-1.26.2.tar.gz
+          cd unbound-1.26.2
           ./configure --host="$ANDROID_TRIPLE" --prefix="$PREFIX" --with-libexpat="$PREFIX" --with-ssl="$PREFIX" --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --without-pythonmodule --without-pyunbound
           make -j3
           make install

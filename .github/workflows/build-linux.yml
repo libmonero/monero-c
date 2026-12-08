@@ -106,10 +106,10 @@ jobs:
           # ccache wraps gcc and g++, which the links in /usr/lib/ccache stand for
           export PATH=/usr/lib/ccache:$PATH
           # build the current openssl LTS statically (/etc/ssl matches most distros' CA layout)
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/openssl/openssl/releases/download/openssl-3.5.7/openssl-3.5.7.tar.gz
-          echo "a8c0d28a529ca480f9f36cf5792e2cd21984552a3c8e4aa11a24aa31aeac98e8  openssl-3.5.7.tar.gz" | sha256sum -c
-          tar xzf openssl-3.5.7.tar.gz
-          cd openssl-3.5.7
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz" | sha256sum -c
+          tar xzf openssl-3.5.10.tar.gz
+          cd openssl-3.5.10
           ./config --prefix=/usr/local --openssldir=/etc/ssl --libdir=lib no-shared no-tests -fPIC
           make -j3
           make install_sw
@@ -130,10 +130,10 @@ jobs:
         run: |
           # ccache wraps gcc and g++, which the links in /usr/lib/ccache stand for
           export PATH=/usr/lib/ccache:$PATH
-          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://www.nlnetlabs.nl/downloads/unbound/unbound-1.22.0.tar.gz
-          echo "c5dd1bdef5d5685b2cedb749158dd152c52d44f65529a34ac15cd88d4b1b3d43  unbound-1.22.0.tar.gz" | sha256sum -c
-          tar xzf unbound-1.22.0.tar.gz
-          cd unbound-1.22.0
+          wget --tries=5 --waitretry=5 --timeout=30 --retry-on-http-error=500,502,503,504 https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
+          echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | sha256sum -c
+          tar xzf unbound-1.26.2.tar.gz
+          cd unbound-1.26.2
           # arc4random and arc4random_uniform are in glibc 2.36, and the ones that unbound finds there would make the library need it.
           # Without them it builds its own, and the next highest version of the library is 2.34
           ./configure --with-libexpat=/usr/local --with-ssl=/usr/local --enable-static --disable-shared --with-pic ac_cv_func_arc4random=no ac_cv_func_arc4random_uniform=no
@@ -242,9 +242,9 @@ jobs:
           cp external/monero-cpp/external/monero-project/external/db_drivers/liblmdb/LICENSE dist/licenses/lmdb-OLDAP-2.8.txt
           cp external/monero-cpp/external/monero-project/external/rapidjson/license.txt dist/licenses/rapidjson-MIT.txt
           cp boost-install/share/doc/boost/LICENSE_1_0.txt dist/licenses/boost-BSL-1.0.txt
-          cp openssl-3.5.7/LICENSE.txt dist/licenses/openssl-Apache-2.0.txt
+          cp openssl-3.5.10/LICENSE.txt dist/licenses/openssl-Apache-2.0.txt
           cp expat-2.7.1/COPYING dist/licenses/expat-MIT.txt
-          cp unbound-1.22.0/LICENSE dist/licenses/unbound-BSD-3-Clause.txt
+          cp unbound-1.26.2/LICENSE dist/licenses/unbound-BSD-3-Clause.txt
           cp libusb-1.0.27/COPYING dist/licenses/libusb-LGPL-2.1.txt
           mkdir -p dist/licenses/source
           cp libusb-1.0.27.tar.bz2 dist/licenses/source/

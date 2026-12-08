@@ -24,6 +24,8 @@
   `monero_wallet_set_account_tag_label()` work on them, and so does `monero_wallet_get_subaddress()`. `monero_wallet_get_accounts()` of a full wallet
   filters by `tag`, which it ignored, and fails for a tag that no account has.
 * A query of transactions with `minHeight` also has the unconfirmed ones. `maxHeight` leaves them out, as before.
+* The libraries are built with OpenSSL 3.5.10 on Linux and Android, and with unbound 1.26.2 on Linux, Android and macOS, for the security fixes that
+  came after OpenSSL 3.5.7 and unbound 1.22.0.
 
 ### Added
 

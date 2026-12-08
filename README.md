@@ -167,15 +167,15 @@ export OPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
 ```
 
 Homebrew has no static Boost and hidapi, and its unbound is built with OpenSSL 4, which Boost.Asio does not build with, so build Boost 1.85.0,
-unbound 1.22.0 and hidapi 0.14.0 from source. Unlink `openssl@4` and `unbound` of Homebrew first, if they are installed (`brew unlink`):
+unbound 1.26.2 and hidapi 0.14.0 from source. Unlink `openssl@4` and `unbound` of Homebrew first, if they are installed (`brew unlink`):
 
 ```bash
 curl -fsSLO https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
 tar xf boost_1_85_0.tar.bz2
 (cd boost_1_85_0 && ./bootstrap.sh --with-libraries=chrono,date_time,filesystem,locale,program_options,regex,serialization,system,thread && sudo ./b2 cxxflags=-fPIC cflags=-fPIC link=static runtime-link=shared boost.locale.icu=off install)
-curl -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.22.0.tar.gz
-tar xzf unbound-1.22.0.tar.gz
-(cd unbound-1.22.0 && ./configure --prefix="$(brew --prefix)" --with-libexpat="$(brew --prefix expat)" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic && make && sudo make install)
+curl -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
+tar xzf unbound-1.26.2.tar.gz
+(cd unbound-1.26.2 && ./configure --prefix="$(brew --prefix)" --with-libexpat="$(brew --prefix expat)" --with-ssl="$OPENSSL_ROOT_DIR" --enable-static --disable-shared --with-pic && make && sudo make install)
 curl -fsSLO https://github.com/libusb/hidapi/archive/refs/tags/hidapi-0.14.0.tar.gz
 tar xzf hidapi-0.14.0.tar.gz
 (cd hidapi-hidapi-0.14.0 && cmake -B build -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 . && cmake --build build && sudo cmake --install build)

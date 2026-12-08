@@ -112,10 +112,10 @@ jobs:
             echo "::warning::ccache has no links in $ccache_links, so this step is not cached"
           fi
           # the unbound of brew is built with openssl@4 and needs symbols that openssl@3 does not have, so build it, as on Linux, with openssl@3
-          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.22.0.tar.gz
-          echo "c5dd1bdef5d5685b2cedb749158dd152c52d44f65529a34ac15cd88d4b1b3d43  unbound-1.22.0.tar.gz" | shasum -a 256 -c
-          tar xzf unbound-1.22.0.tar.gz
-          cd unbound-1.22.0
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
+          echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | shasum -a 256 -c
+          tar xzf unbound-1.26.2.tar.gz
+          cd unbound-1.26.2
           # brew's prefix and not /usr/local: monero-cpp and monero-c have no include path for libsodium, and get the one of brew from the
           # include directory of unbound, which was the prefix of brew when unbound came from there
           # no LTO, which configure turns on when CFLAGS is empty: it makes the link of the library slow
