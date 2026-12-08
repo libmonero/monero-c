@@ -19,6 +19,8 @@ on:
       - '.vscode/**'
       # the checks that have a workflow of their own
       - 'bin/check_*.sh'
+      - 'bin/check_pins.py'
+      - 'bin/pins_held.txt'
       - 'bin/docs.sh'
       - 'bin/lint_workflows.sh'
       - '.github/workflows/codacy.yml'
@@ -26,6 +28,7 @@ on:
       - '.github/workflows/links.yml'
       - '.github/workflows/lint-workflows.yml'
       - '.github/workflows/markdown.yml'
+      - '.github/workflows/pins.yml'
       - '.github/workflows/publish-nuget.yml'
       - '.github/workflows/spelling.yml'
       - '.github/dependabot.yml'

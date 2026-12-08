@@ -1,0 +1,52 @@
+name: Pins
+
+# The versions of the dependencies that are fixed by hand, once a week: a release that nobody looked at fails the run, and its summary has the
+# table. A pull request that changes a pin only checks that the files have the same version, which needs no server. The run is
+# ./bin/check_pins.py, which says what it reads; the releases that the pins stay behind of are in bin/pins_held.txt.
+on:
+  schedule:
+    - cron: '47 5 * * 1'    # every Monday
+  pull_request:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-*.yml'
+      - '.github/workflows/unit-tests.yml'
+      - '.github/workflows/integration-tests.yml'
+      - '.github/workflows/pins.yml'
+      - 'bin/check_pins.py'
+      - 'bin/pins_held.txt'
+      - 'bin/msys2_pins.txt'
+      - 'README.md'
+  workflow_dispatch:
+
+# A new push to a pull request cancels the previous run. Other events get their own
+# group so they are never cancelled or replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    name: pinned versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the files have the same versions
+        if: github.event_name == 'pull_request'
+        run: ./bin/check_pins.py --offline
+
+      # the token of the run, for the API of GitHub, which answers fewer requests without one
+      - name: Check for newer releases
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./bin/check_pins.py

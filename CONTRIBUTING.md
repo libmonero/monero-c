@@ -46,6 +46,7 @@ what it does.
 | Markdown (`markdown.yml`) | every push to `main`, every pull request | markdownlint on the Markdown files of git, with the rules of `.markdownlint-cli2.jsonc` |
 | Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `cSpell.words` of `.vscode/settings.json` |
 | Links (`links.yml`) | every Monday, and the pull requests that change `lychee.toml` or `bin/check_links.sh` | lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`) |
+| Pins (`pins.yml`) | every Monday, and the pull requests that change a build, the README or the pins | the versions of the dependencies that are fixed by hand: the files have the same one, and on Monday there is no newer release that is not in `bin/pins_held.txt` |
 | Docs check (`docs-check.yml`) | the pull requests that change `docs/`, a header, the README or the Makefile | the strict build of the documentation site |
 | Docs (`docs.yml`) | every push to `main` | the documentation site and the Doxygen reference, published with the coverage report after the Integration tests |
 | Codacy | the end of each run of Integration tests | sends the coverage to Codacy |
@@ -86,6 +87,7 @@ A function of the library has its parts in more than one place:
 | `./bin/lint_workflows.sh` | the workflows, with the actionlint and zizmor of CI | a change of `.github` |
 | `./bin/check_links.sh` | the links to the web of the docs, the header and the READMEs, with the lychee of CI | a change of a link |
 | `./bin/check_markdown.sh` | the Markdown files of git, with the markdownlint of CI (Node.js 22 or newer); `--fix` fixes what it can | a change of a `.md` file |
+| `./bin/check_pins.py` | the versions of the dependencies that are fixed by hand, as Pins on Monday (`zstd`; `--offline` only that the files agree) | a change of a version of a dependency |
 | `./bin/check_spelling.sh` | the spelling of the files of git, with the codespell of CI; `-w` fixes the typos with one correction | always |
 
 The first build takes hours and builds one job at a time (`JOBS` of the Makefile); the next ones only what changed. CI runs all the checks on

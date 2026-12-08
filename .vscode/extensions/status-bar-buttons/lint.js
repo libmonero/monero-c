@@ -25,6 +25,14 @@ const LINTS = [
         sources: ['markdownlint-cli2'],
     },
     {
+        task: 'lint: pins',
+        name: 'Pins',
+        icon: 'pinned',
+        description: 'the versions of the dependencies that are fixed by hand',
+        // its findings name no file: the popup of a failed task shows the terminal
+        sources: [],
+    },
+    {
         task: 'lint: spelling',
         name: 'Spelling',
         icon: 'whole-word',
@@ -150,7 +158,7 @@ function createLintButton(context) {
         const busy = LINTS.find(lint => running.isRunning(lint.task));
         show({
             text: busy ? `$(sync~spin) Lint ${busy.name}` : '$(checklist) Lint',
-            tooltip: busy ? busy.description : 'check the links, the Markdown, the spelling or the workflows',
+            tooltip: busy ? busy.description : 'check the links, the Markdown, the pins, the spelling or the workflows',
             // while one runs, as the other buttons: VS Code asks whether to stop it
             command: busy ? { title: 'Lint', command: 'workbench.action.tasks.runTask', arguments: [busy.task] } : COMMAND,
             waitsFor: busy ? undefined : running.blocker(LINTS.map(lint => lint.task)),

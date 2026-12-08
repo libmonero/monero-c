@@ -228,6 +228,13 @@
                     { "regexp": "^\\s*(\\[\\w+\\] \\S+) \\(at (\\d+):(\\d+)\\)", "message": 1, "line": 2, "column": 3, "loop": true }
                 ]
             }
+        },
+        {
+            // the versions that are fixed by hand, as .github/workflows/pins.yml checks them every week
+            "label": "lint: pins",
+            "type": "shell",
+            "command": "./bin/check_pins.py",
+            "problemMatcher": []
         }
     ]
 }
