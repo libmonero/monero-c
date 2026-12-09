@@ -93,8 +93,7 @@ static void miner_tx_hash(monero_daemon* daemon, uint64_t height, char* hash) {
   const char* at = json == NULL ? NULL : strstr(json, "\"minerTxHash\":\"");
   CHECK(at != NULL);
   if (at != NULL) {
-    memcpy(hash, at + strlen("\"minerTxHash\":\""), 64); // flawfinder: ignore
-    hash[64] = '\0';
+    snprintf(hash, 65, "%.64s", at + strlen("\"minerTxHash\":\"")); // flawfinder: ignore
   }
   monero_utils_free(json);
 }

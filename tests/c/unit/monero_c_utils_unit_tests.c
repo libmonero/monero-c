@@ -45,8 +45,7 @@ static int extract_json_string(const char* json, const char* key, char* out, siz
   if (!end) return 0;
   size_t len = (size_t) (end - p);
   if (len >= out_cap) return 0;
-  memcpy(out, p, len); // flawfinder: ignore
-  out[len] = '\0';
+  snprintf(out, out_cap, "%.*s", (int) len, p);
   if (out_len) *out_len = len;
   return 1;
 }
@@ -609,7 +608,7 @@ static void test_free_secret(void) {
   char* copy = (char*) malloc(8);
   monero_utils_free_secret(NULL);
   if (copy != NULL) {
-    memcpy(copy, "a seed", 7); // flawfinder: ignore
+    snprintf(copy, 8, "a seed");
     monero_utils_free_secret(copy);
   }
   CHECK(copy != NULL);

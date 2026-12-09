@@ -112,6 +112,8 @@ public partial class CTestTests
         };
         foreach (var argument in list) info.ArgumentList.Add(argument);
 
+        // no shell: FindCTest() gives the file to run, the arguments go as a list, and the name of the test was checked above
+        // nosemgrep: csharp_injection_rule-CommandInjection
         using var process = Process.Start(info) ?? throw new InvalidOperationException("ctest did not start");
         var output = process.StandardOutput.ReadToEndAsync();
         var error = process.StandardError.ReadToEndAsync();
