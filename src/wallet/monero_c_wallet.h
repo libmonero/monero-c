@@ -68,15 +68,16 @@ typedef struct monero_wallet monero_wallet;
  * monero_wallet_listener_create() and release it with monero_wallet_listener_free().
  *
  * @par Thread safety
- * Don't add, remove or free the same listener from two threads at once. Adding one listener to
- * two wallets from two threads is safe, and one of the adds fails.
+ * Adding and removing the same listener from several threads is safe: it ends registered or not,
+ * and monero_wallet_listener_free() unregisters it if it is. Don't free it while another thread
+ * uses it. Adding one listener to two wallets from two threads is safe, and one of the adds fails.
  *
  * @par Delivery
  * The wallet puts its notifications in a queue of the listener, and a thread of monero_c calls the callbacks from it, so a notification is
  * called a short time after it happened. A sync progress or a balance that waits is replaced by the newer one, and when more than 100000
  * new blocks wait, the oldest are dropped. An output is never dropped. monero_wallet_sync(), monero_wallet_scan_txs(),
  * monero_wallet_rescan_blockchain() and monero_wallet_close() return after the callbacks they caused have returned, and after
- * monero_wallet_remove_listener() returns, no callback of that listener starts. A callback can remove or free its own listener, which then
+ * monero_wallet_remove_listener() returns, no callback of that listener starts, unless another thread has added it again. A callback can remove or free its own listener, which then
  * waits for no one. A callback that does not return holds the calls that wait for it: monero_wallet_sync(), monero_wallet_scan_txs(),
  * monero_wallet_rescan_blockchain(), monero_wallet_close(), monero_wallet_remove_listener() and monero_wallet_listener_free(). An exception
  * that leaves a callback is ignored.
@@ -1071,7 +1072,7 @@ MONERO_EXPORT void monero_wallet_listener_free(monero_wallet_listener* listener)
 MONERO_EXPORT monero_result monero_wallet_add_listener(monero_wallet* wallet, monero_wallet_listener* listener);
 
 /**
- * Unregister a listener from a wallet.
+ * Unregister a listener from a wallet. If another thread adds the listener again meanwhile, it stays registered, and its callbacks keep coming.
  *
  * @param wallet is the wallet handle
  * @param listener is the listener to unregister

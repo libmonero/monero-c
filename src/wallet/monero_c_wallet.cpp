@@ -39,6 +39,7 @@
 #include <boost/property_tree/ptree.hpp>
 #include <chrono>
 #include <condition_variable>
+#include <exception>
 #include <memory>
 #include <map>
 #include <mutex>
@@ -95,9 +96,8 @@ namespace {
 
 // the JSON that a listener gets for an output, in the shape of the results of monero_wallet_get_outputs(): the output in its tx, and the
 // tx in its block, as {"blocks":[...]}. monero-cpp builds a tx for each notification, and the output points to it. The JSON has a copy
-// that keeps the fields that the notification knows, the hash, the version, the unlock time, the extra, the miner flag and the flags of
-// the tx, the height of its block when it has one, and the output with its amount and its indices, as a received output, or as an input
-// if it is spent. The copies have no parents, so there is nothing to release, and the models of monero-cpp stay as they are
+// with the fields that the notification knows, an output as received, or as an input if it is spent. The copies have no parents, so there
+// is nothing to release, and the models of monero-cpp stay as they are
 std::string json_of_notification(const monero::monero_output_wallet& output, bool spent) {
   std::shared_ptr<monero::monero_block> block = std::make_shared<monero::monero_block>();
   std::shared_ptr<monero::monero_tx_wallet> tx = std::make_shared<monero::monero_tx_wallet>();
@@ -257,6 +257,20 @@ std::shared_ptr<wallet_listener_core> core_of(const monero::monero_wallet_listen
   if (found == live_listeners().end()) return nullptr;
   std::shared_ptr<wallet_listener_core> core = found->second.lock();
   return core != nullptr ? core->handle : nullptr;
+}
+
+// makes registered_with say what the set of the wallet says about the listener, so that monero_wallet_listener_free() unregisters a listener that
+// is in the set, and an add to another wallet is refused while it is. An add and a remove from two threads end here in either order, and the
+// last one leaves what the wallet has. The caller holds registration_mutex
+void track_wallet_listener(const std::shared_ptr<monero::monero_wallet>& wallet, wallet_listener_core& core) {
+  bool listed = false;
+  try {
+    listed = wallet->get_listeners().count(&core.adapter) != 0;
+  } catch (...) {
+    // a closed wallet, and a keys wallet, have no listeners to call
+  }
+  if (listed) core.registered_with = wallet;
+  else if (core.registered_with.lock() == wallet) core.registered_with.reset();
 }
 
 // the queues of the C listeners that a wallet has now
@@ -1488,36 +1502,44 @@ void monero_wallet_listener_free(::monero_wallet_listener* listener) {
 monero_result monero_wallet_add_listener(::monero_wallet* wallet, ::monero_wallet_listener* listener) {
   if (!require(wallet, "wallet") || !require(listener, "listener")) return MONERO_ERROR;
   return guard([&] {
-    // reserve the wallet under the lock, so one listener can't join two wallets
-    std::shared_ptr<monero::monero_wallet> previous;
-    {
-      std::lock_guard<std::mutex> lock(listener->core->registration_mutex);
-      previous = listener->core->registered_with.lock();
-      if (previous && previous != wallet->wallet) throw std::runtime_error("listener is already registered with another wallet");
-      listener->core->registered_with = wallet->wallet;
-    }
+    wallet_listener_core& core = *listener->core;
+    // the lock is held across the call, so one listener can't join two wallets between the check and the insertion. monero-cpp's lock is
+    // held only while it calls the adapter, which queues the event, so a callback that waits here is not waited for by it
+    std::lock_guard<std::mutex> lock(core.registration_mutex);
+    std::shared_ptr<monero::monero_wallet> previous = core.registered_with.lock();
+    if (previous && previous != wallet->wallet) throw std::runtime_error("listener is already registered with another wallet");
+    std::exception_ptr failure;
     try {
-      wallet->wallet->add_listener(listener->core->adapter);
+      wallet->wallet->add_listener(core.adapter);
     } catch (...) {
-      if (!previous) {
-        std::lock_guard<std::mutex> lock(listener->core->registration_mutex);
-        if (listener->core->registered_with.lock() == wallet->wallet) listener->core->registered_with.reset();
-      }
-      throw;
+      failure = std::current_exception();
     }
+    track_wallet_listener(wallet->wallet, core);
+    if (failure) std::rethrow_exception(failure);
   });
 }
 
 monero_result monero_wallet_remove_listener(::monero_wallet* wallet, ::monero_wallet_listener* listener) {
   if (!require(wallet, "wallet") || !require(listener, "listener")) return MONERO_ERROR;
   return guard([&] {
-    // monero-cpp notifies under its own lock, so this runs without registration_mutex
-    wallet->wallet->remove_listener(listener->core->adapter);
+    wallet_listener_core& core = *listener->core;
+    std::exception_ptr failure;
+    bool registered = false;
+    {
+      // a callback may remove its own listener, so the wait for the callbacks is after this lock
+      std::lock_guard<std::mutex> lock(core.registration_mutex);
+      try {
+        wallet->wallet->remove_listener(core.adapter);
+      } catch (...) {
+        failure = std::current_exception();
+      }
+      track_wallet_listener(wallet->wallet, core);
+      registered = core.registered_with.lock() == wallet->wallet;
+    }
     // no callback of the listener comes after the removal: the events that wait are dropped, and the one that runs is waited for. A callback
-    // that removes its own listener only drops them
-    listener->core->adapter.queue->cancel();
-    std::lock_guard<std::mutex> lock(listener->core->registration_mutex);
-    if (listener->core->registered_with.lock() == wallet->wallet) listener->core->registered_with.reset();
+    // that removes its own listener only drops them. A listener that another thread has added again meanwhile keeps its events
+    if (!registered) core.adapter.queue->cancel();
+    if (failure) std::rethrow_exception(failure);
   });
 }
 
@@ -1527,12 +1549,19 @@ monero_result monero_wallet_remove_listeners(::monero_wallet* wallet) {
     for (monero::monero_wallet_listener* listener : wallet->wallet->get_listeners()) {
       // the cores are looked up before anything else, since a listener that is freed meanwhile is gone from monero-cpp but not from the copy
       std::shared_ptr<wallet_listener_core> core = core_of(listener);
-      wallet->wallet->remove_listener(core != nullptr ? static_cast<monero::monero_wallet_listener&>(core->adapter) : *listener);
-      // listeners that don't come from the C ABI have no handle to reset
-      if (core == nullptr) continue;
-      core->adapter.queue->cancel();
-      std::lock_guard<std::mutex> lock(core->registration_mutex);
-      if (core->registered_with.lock() == wallet->wallet) core->registered_with.reset();
+      // listeners that don't come from the C ABI have no handle to track
+      if (core == nullptr) {
+        wallet->wallet->remove_listener(*listener);
+        continue;
+      }
+      bool registered = false;
+      {
+        std::lock_guard<std::mutex> lock(core->registration_mutex);
+        wallet->wallet->remove_listener(core->adapter);
+        track_wallet_listener(wallet->wallet, *core);
+        registered = core->registered_with.lock() == wallet->wallet;
+      }
+      if (!registered) core->adapter.queue->cancel();
     }
   });
 }

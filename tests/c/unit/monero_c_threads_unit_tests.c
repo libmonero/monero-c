@@ -34,6 +34,8 @@ int main(void) {
 #include <errno.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <sched.h>
+#include <stdatomic.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -494,9 +496,13 @@ static void* serve_blocks(void* arg) {
     if (client < 0) break;
     while (!server_stopped(server) && read_request(client)) {
       char header[160];
-      char body[256];
+      char body[512];
       block++;
-      int body_len = snprintf(body, sizeof(body), "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"result\":{\"block_header\":{\"hash\":\"%064d\",\"height\":%d},\"status\":\"OK\"}}", block, block);
+      // the fields of get_version are there too, which is what a wallet asks first
+      int body_len = snprintf(body, sizeof(body),
+                              "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"result\":{\"block_header\":{\"hash\":\"%064d\",\"height\":%d},\"status\":\"OK\","
+                              "\"untrusted\":false,\"version\":196624,\"release\":true,\"current_height\":3500000,\"target_height\":0,\"hard_forks\":[]}}",
+                              block, block);
       int header_len = snprintf(header, sizeof(header), "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n", body_len);
       if (send(client, header, (size_t) header_len, 0) < 0 || send(client, body, (size_t) body_len, 0) < 0) break;
     }
@@ -820,8 +826,240 @@ static void test_add_and_remove_from_two_threads(void) {
   block_daemon_stop(&d);
 }
 
+// ---------------------- ONE WALLET LISTENER, TWO THREADS ---------------------
+
+// the same as test_add_and_remove_from_two_threads() for a wallet. The window of the race is a few instructions wide, so
+// test_add_wallet_listener_during_removal() holds it open, and this one repeats it without a hold to look for a deadlock. In each round
+// one thread adds the listener and the other removes it at the same time, and then the handle must say what the wallet has: a listener
+// that the wallet lists can't be added to another wallet, and one that it doesn't list can
+typedef struct wallet_rounds {
+  monero_wallet* wallets[2];
+  monero_wallet_listener* listener;
+  int rounds;
+  atomic_int go;
+  atomic_int done;
+} wallet_rounds;
+
+// waits for the value, or for a negative one, which ends the wait
+static void spin_until(atomic_int* value, int expected) {
+  for (unsigned spins = 0; atomic_load(value) != expected && atomic_load(value) >= 0; spins++) {
+    if (spins > 2000) sched_yield();
+  }
+}
+
+// which thread adds in a round, and how the other one removes
+static int adds_in_round(int round, int index) {
+  return ((round >> 1) & 1) == index;
+}
+
+static void* wallet_rounds_worker(void* arg) {
+  worker* w = (worker*) arg;
+  wallet_rounds* shared = (wallet_rounds*) w->shared;
+  for (int round = 1; round <= shared->rounds; round++) {
+    spin_until(&shared->go, round);
+    if (atomic_load(&shared->go) != round) break;
+    if (adds_in_round(round, w->index)) {
+      WORKER_CHECK(w, monero_wallet_add_listener(shared->wallets[0], shared->listener) == MONERO_OK);
+    } else if (round % 3 == 0) {
+      WORKER_CHECK(w, monero_wallet_remove_listeners(shared->wallets[0]) == MONERO_OK);
+    } else {
+      WORKER_CHECK(w, monero_wallet_remove_listener(shared->wallets[0], shared->listener) == MONERO_OK);
+    }
+    atomic_fetch_add(&shared->done, 1);
+  }
+  return NULL;
+}
+
+static int is_wallet_listed(monero_wallet* wallet, monero_wallet_listener* listener) {
+  monero_wallet_listener** listeners = NULL;
+  size_t count = 0;
+  int found = 0;
+  if (monero_wallet_get_listeners(wallet, &listeners, &count) != MONERO_OK) return 0;
+  for (size_t i = 0; i < count; i++) {
+    if (listeners[i] == listener) found = 1;
+  }
+  monero_utils_free(listeners);
+  return found;
+}
+
+static void test_add_and_remove_wallet_listener_from_two_threads(void) {
+  const char* paths[2] = {"monero_c_threads_rounds_a", "monero_c_threads_rounds_b"};
+  monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL, NULL, NULL};
+  wallet_rounds shared;
+  pthread_t threads[2];
+  worker workers[2];
+  int started = 0;
+  int mismatches = 0;
+  memset(&shared, 0, sizeof(shared));
+  shared.rounds = 3000;
+  for (int i = 0; i < 2; i++) {
+    remove_files(paths[i]);
+    EXPECT_OK(monero_wallet_create_from_seed(paths[i], PASSWORD, MAINNET, SEED, NULL, 0, NULL, &shared.wallets[i]));
+  }
+  EXPECT_OK(monero_wallet_listener_create(&callbacks, &shared.listener));
+  if (shared.wallets[0] != NULL && shared.wallets[1] != NULL && shared.listener != NULL) {
+    atomic_init(&shared.go, 0);
+    atomic_init(&shared.done, 0);
+    for (int i = 0; i < 2; i++) {
+      memset(&workers[i], 0, sizeof(workers[i]));
+      workers[i].index = i;
+      workers[i].shared = &shared;
+      if (pthread_create(&threads[i], NULL, wallet_rounds_worker, &workers[i]) == 0) started++;
+      else break;
+    }
+    CHECK(started == 2);
+    // the threads that did start don't wait for the rounds of a test that can't run
+    if (started != 2) atomic_store(&shared.go, -1);
+    for (int round = 1; round <= shared.rounds && started == 2; round++) {
+      // the listener starts a round added in the odd ones, and removed in the even ones, so that both orders of the race are tried
+      if (round & 1) EXPECT_OK(monero_wallet_add_listener(shared.wallets[0], shared.listener));
+      else EXPECT_OK(monero_wallet_remove_listener(shared.wallets[0], shared.listener));
+      atomic_store(&shared.done, 0);
+      atomic_store(&shared.go, round);
+      spin_until(&shared.done, 2);
+      int listed = is_wallet_listed(shared.wallets[0], shared.listener);
+      int refused = monero_wallet_add_listener(shared.wallets[1], shared.listener) != MONERO_OK;
+      if (!refused) EXPECT_OK(monero_wallet_remove_listener(shared.wallets[1], shared.listener));
+      if (listed != refused) {
+        if (++mismatches == 1) fprintf(stderr, "round %d: the wallet %s the listener, and the second wallet %s it\n", round, listed ? "lists" : "does not list", refused ? "refused" : "took");
+        // whatever the handle says, the wallets are emptied, so that the next rounds start from a known state
+        EXPECT_OK(monero_wallet_remove_listeners(shared.wallets[0]));
+        EXPECT_OK(monero_wallet_remove_listeners(shared.wallets[1]));
+      }
+    }
+    for (int i = 0; i < started; i++) {
+      pthread_join(threads[i], NULL);
+      g_checks += workers[i].checks;
+      g_failures += workers[i].failures;
+    }
+    CHECK(mismatches == 0);
+  }
+  // a listener that is still added is removed by its free
+  monero_wallet_listener_free(shared.listener);
+  for (int i = 0; i < 2; i++) {
+    if (shared.wallets[i] == NULL) continue;
+    EXPECT_OK(monero_wallet_close(shared.wallets[i], false));
+    monero_wallet_free(shared.wallets[i]);
+    remove_files(paths[i]);
+  }
+}
+
+// ------------------------ A WALLET LISTENER ADDED DURING A REMOVAL ------------------------
+
+static void count_progress(void* user_data, uint64_t height, uint64_t start_height, uint64_t end_height, double percent_done, const char* message) {
+  (void) height;
+  (void) start_height;
+  (void) end_height;
+  (void) percent_done;
+  (void) message;
+  count_block(user_data, NULL);
+}
+
+typedef struct wallet_call {
+  monero_wallet* wallet;
+  monero_wallet_listener* listener;
+  monero_result result;
+} wallet_call;
+
+// a sync from a height that the wallet has not reached tells its listeners the progress before the first block, and then fails, since the
+// server has no blocks
+static monero_result sync_wallet(monero_wallet* wallet, uint64_t start_height) {
+  char* json = NULL;
+  monero_result result = monero_wallet_sync(wallet, &start_height, NULL, &json);
+  monero_utils_free(json);
+  return result;
+}
+
+static void* sync_wallet_worker(void* arg) {
+  wallet_call* call = (wallet_call*) arg;
+  call->result = sync_wallet(call->wallet, 1000);
+  return NULL;
+}
+
+static void* remove_wallet_listener_worker(void* arg) {
+  wallet_call* call = (wallet_call*) arg;
+  call->result = monero_wallet_remove_listener(call->wallet, call->listener);
+  return NULL;
+}
+
+// the same as test_add_during_removal() for a wallet: a callback is held while a thread removes the listener and waits for it, and the
+// listener is added again meanwhile
+static void test_add_wallet_listener_during_removal(void) {
+  const char* paths[2] = {"monero_c_threads_during_a", "monero_c_threads_during_b"};
+  monero_wallet* wallets[2] = {NULL, NULL};
+  monero_wallet_listener* listener = NULL;
+  monero_wallet_listener_callbacks callbacks;
+  block_server server;
+  pthread_t server_thread;
+  block_counter counter;
+  char uri[64];
+  int server_started = start_block_server(&server, &server_thread);
+  CHECK(server_started);
+  counter_init(&counter);
+  memset(&callbacks, 0, sizeof(callbacks));
+  callbacks.struct_size = sizeof(callbacks);
+  callbacks.user_data = &counter;
+  callbacks.on_sync_progress = count_progress;
+  for (int i = 0; i < 2; i++) {
+    remove_files(paths[i]);
+    EXPECT_OK(monero_wallet_create_from_seed(paths[i], PASSWORD, MAINNET, SEED, NULL, 0, NULL, &wallets[i]));
+  }
+  EXPECT_OK(monero_wallet_listener_create(&callbacks, &listener));
+  if (server_started && wallets[0] != NULL && wallets[1] != NULL && listener != NULL) {
+    wallet_call syncing = {wallets[0], listener, MONERO_OK};
+    wallet_call removing = {wallets[0], listener, MONERO_OK};
+    pthread_t sync_thread;
+    pthread_t remove_thread;
+    snprintf(uri, sizeof(uri), "http://127.0.0.1:%d", server.port);
+    EXPECT_OK(monero_wallet_set_daemon_connection(wallets[0], uri, NULL, NULL, NULL, NULL, false));
+    EXPECT_OK(monero_wallet_add_listener(wallets[0], listener));
+    pthread_mutex_lock(&counter.lock);
+    counter.hold = 1;
+    pthread_mutex_unlock(&counter.lock);
+    CHECK(pthread_create(&sync_thread, NULL, sync_wallet_worker, &syncing) == 0);
+    int held = wait_for_hold(&counter, 20000);
+    CHECK(held);
+    if (held) {
+      CHECK(pthread_create(&remove_thread, NULL, remove_wallet_listener_worker, &removing) == 0);
+      // the removal has erased the listener and waits for the callback by now
+      sleep_ms(200);
+      EXPECT_OK(monero_wallet_add_listener(wallets[0], listener));
+    }
+    release_hold(&counter);
+    if (held) pthread_join(remove_thread, NULL);
+    pthread_join(sync_thread, NULL);
+    CHECK(removing.result == MONERO_OK);
+    // the add came after the erase, so the wallet has the listener, and the handle must not let another wallet take it
+    int listed = is_wallet_listed(wallets[0], listener);
+    int refused = monero_wallet_add_listener(wallets[1], listener) != MONERO_OK;
+    if (!refused) EXPECT_OK(monero_wallet_remove_listener(wallets[1], listener));
+    CHECK(listed);
+    CHECK(refused);
+    int before = calls_of(&counter);
+    sync_wallet(wallets[0], 2000);
+    int called = wait_for_call_after(&counter, before, 5000);
+    CHECK(called == listed);
+    // the free unregisters it, so that the next sync finds no one to call
+    monero_wallet_listener_free(listener);
+    listener = NULL;
+    before = calls_of(&counter);
+    sync_wallet(wallets[0], 3000);
+    sleep_ms(300);
+    CHECK(calls_of(&counter) == before);
+  }
+  if (listener != NULL) monero_wallet_listener_free(listener);
+  for (int i = 0; i < 2; i++) {
+    if (wallets[i] == NULL) continue;
+    EXPECT_OK(monero_wallet_close(wallets[i], false));
+    monero_wallet_free(wallets[i]);
+    remove_files(paths[i]);
+  }
+  if (server_started) stop_block_server(&server, server_thread);
+  counter_destroy(&counter);
+}
+
 int main(void) {
-  // Initialize lazy state in the uninstrumented Monero archives before the parallel calls.
+  // initialize lazy state in the uninstrumented Monero archives before the parallel calls
   CHECK(monero_utils_is_valid_mnemonic(SEED, "English"));
   const char* path = "monero_c_threads_warmup";
   monero_wallet* wallet = NULL;
@@ -840,6 +1078,8 @@ int main(void) {
   test_free_while_removing_listeners();
   test_add_during_removal();
   test_add_and_remove_from_two_threads();
+  test_add_and_remove_wallet_listener_from_two_threads();
+  test_add_wallet_listener_during_removal();
 
   printf("%d/%d checks passed\n", g_checks - g_failures, g_checks);
   return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
