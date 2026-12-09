@@ -440,6 +440,38 @@ static void test_json_binary_roundtrip(void) {
   }
 }
 
+// invalid conversion inputs fail instead of becoming empty storage
+static void test_json_binary_rejects_invalid_input(void) {
+  const char* invalid_json[] = {"not json at all", "[1,2,3]"};
+  const uint8_t garbage[] = {0, 1, 2, 3};
+  uint8_t* bin = NULL;
+  size_t bin_len = 0;
+  char* json = NULL;
+
+  for (size_t i = 0; i < sizeof(invalid_json) / sizeof(invalid_json[0]); i++) {
+    bin = POISON_PTR;
+    bin_len = 7;
+    EXPECT_ERR(monero_utils_json_to_binary(invalid_json[i], &bin, &bin_len));
+    CHECK(bin == NULL && bin_len == 0);
+  }
+
+  json = POISON_PTR;
+  EXPECT_ERR(monero_utils_binary_to_json(NULL, 0, &json));
+  CHECK(json == NULL);
+  json = POISON_PTR;
+  EXPECT_ERR(monero_utils_binary_to_json(garbage, sizeof(garbage), &json));
+  CHECK(json == NULL);
+
+  // truncating a valid buffer must not produce a partial JSON object
+  EXPECT_OK(monero_utils_json_to_binary("{\"height\":123}", &bin, &bin_len));
+  if (bin != NULL && bin_len > 1) {
+    json = POISON_PTR;
+    EXPECT_ERR(monero_utils_binary_to_json(bin, bin_len - 1, &json));
+    CHECK(json == NULL);
+  }
+  monero_utils_free(bin);
+}
+
 // both converters read a get_blocks.bin response
 static void test_binary_blocks_to_json(void) {
   uint8_t* bin = NULL;
@@ -653,6 +685,7 @@ int main(void) {
   test_parse_payment_uri_wrong_scheme();
   test_json_depth_limit();
   test_json_binary_roundtrip();
+  test_json_binary_rejects_invalid_input();
   test_binary_blocks_to_json();
   test_failed_calls_reset_outputs();
   test_last_error_code();
