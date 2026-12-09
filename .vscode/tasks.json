@@ -149,6 +149,22 @@
             }
         },
         {
+            // the analysis of Codacy on this machine, with the rules of libmonero and the exclusions of .codacy.yml. It takes some minutes
+            "label": "lint: codacy",
+            "type": "shell",
+            "command": "./bin/check_codacy.sh",
+            // the "source" is not the one of the extension of Codacy, so that the popups are only of this check
+            "problemMatcher": {
+                "owner": "codacy-analysis",
+                "source": "codacy-analysis",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": {
+                    "regexp": "^(.+?):(\\d+):(\\d+): (error|warning|info): (.+)$",
+                    "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5
+                }
+            }
+        },
+        {
             // markdownlint on the Markdown files of git, with the version of .github/workflows/markdown.yml
             "label": "lint: markdown",
             "type": "shell",

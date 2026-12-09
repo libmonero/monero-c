@@ -42,6 +42,9 @@
 *.idb
 *.pdb
 
+*.ctu-info
+*.dump
+
 # Kernel Module Compile Results
 *.mod*
 *.cmd

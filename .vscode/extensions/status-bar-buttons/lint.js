@@ -9,6 +9,13 @@ const running = require('./running');
 // "sources" are the "source" of the problem matchers of a task, which tell its problems from the others
 const LINTS = [
     {
+        task: 'lint: codacy',
+        name: 'Codacy',
+        icon: 'shield',
+        description: 'the analysis of Codacy on this machine, which takes some minutes',
+        sources: ['codacy-analysis'],
+    },
+    {
         task: 'lint: links',
         name: 'Links',
         icon: 'link',
@@ -158,7 +165,7 @@ function createLintButton(context) {
         const busy = LINTS.find(lint => running.isRunning(lint.task));
         show({
             text: busy ? `$(sync~spin) Lint ${busy.name}` : '$(checklist) Lint',
-            tooltip: busy ? busy.description : 'check the links, the Markdown, the pins, the spelling or the workflows',
+            tooltip: busy ? busy.description : 'run Codacy, or check the links, the Markdown, the pins, the spelling or the workflows',
             // while one runs, as the other buttons: VS Code asks whether to stop it
             command: busy ? { title: 'Lint', command: 'workbench.action.tasks.runTask', arguments: [busy.task] } : COMMAND,
             waitsFor: busy ? undefined : running.blocker(LINTS.map(lint => lint.task)),

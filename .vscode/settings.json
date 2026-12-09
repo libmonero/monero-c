@@ -110,6 +110,7 @@
         "COMPILERCHECK",
         "COREFOUNDATION",
         "CPACK",
+        "cppcheck",
         "cppdap",
         "cppdbg",
         "cppm",

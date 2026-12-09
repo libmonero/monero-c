@@ -81,6 +81,7 @@ A function of the library has its parts in more than one place:
 | `make sanitizers` | the unit tests with ASan and UBSan, as in CI | a change of memory or threads |
 | `python3 tests/c/generator/generate_argument_tests.py --check` | the table of the arguments and the list of the exports against the headers | a change of the headers |
 | `./bin/docs.sh build` | the strict build of the documentation site, as in Docs | a change of the docs or of the headers |
+| `./bin/check_codacy.sh` | the analysis of Codacy, with its CLI and an account (the head of the script says how to get them) | a change of the code |
 | `./bin/lint_workflows.sh` | the workflows, with the actionlint and zizmor of CI | a change of `.github` |
 | `./bin/check_links.sh` | the links to the web of the docs, the header and the READMEs, with the lychee of CI | a change of a link |
 | `./bin/check_markdown.sh` | the Markdown files of git, with the markdownlint of CI (Node.js 22 or newer); `--fix` fixes what it can | a change of a `.md` file |

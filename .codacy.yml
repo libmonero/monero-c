@@ -1,0 +1,19 @@
+---
+# What Codacy doesn't analyze, online and in the editor. With this file the ignore rules of the site don't apply anymore.
+exclude_paths:
+  # the settings of the editor and its extension, which Codacy left out before this file too
+  - ".vscode/**"
+  # the outputs that were captured for the docs
+  - "docs/mkdocs/examples/**"
+  # the submodules are not ours: Codacy online doesn't clone them, the analysis in the editor would read them
+  - "external/**"
+
+engines:
+  # the duplication and the complexity say how the library is: the tests repeat the same steps for each function of the ABI, and one of
+  # their tables is generated. Their issues are still reported
+  duplication:
+    exclude_paths:
+      - "tests/**"
+  metric:
+    exclude_paths:
+      - "tests/**"
