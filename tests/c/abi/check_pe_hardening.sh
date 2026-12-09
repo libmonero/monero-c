@@ -61,10 +61,10 @@ fi
 counts=$(objdump -d --no-show-raw-insn "$library" | awk -f "$here/function_hardening.awk")
 echo "kind  functions  stack protector"
 check_kind() {
-  local kind="$1" min_functions="$2" min_protected="$3" line total guarded pads
+  local kind="$1" min_functions="$2" min_protected="$3" line total guarded
   line=$(awk -v k="$kind" '$1 == k' <<< "$counts")
   [ -n "$line" ] || { fail "no function of the kind $kind was found"; return; }
-  read -r _ total guarded pads <<< "$line"
+  read -r _ total guarded _ <<< "$line"
   local protected_percent=$((guarded * 1000 / total))
   printf '%-5s %9d  %6d (%2d.%d%%)\n' "$kind" "$total" "$guarded" $((protected_percent / 10)) $((protected_percent % 10))
   [ "$total" -ge "$min_functions" ] || fail "only $total functions of the kind $kind were found, the output of objdump was not read"

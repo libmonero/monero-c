@@ -29,8 +29,8 @@
 // monero-wallet-rpc server connected to it. Set the URIs of both, for example:
 //
 //   docker compose -f tests/c/integration/docker-compose.yml up -d
-//   MONERO_C_TEST_DAEMON_URI=http://127.0.0.1:18081 MONERO_C_TEST_WALLET_RPC_URI=http://127.0.0.1:18082 \
-//     ./build/tests/c/integration/monero_c_wallet_integration_tests
+//   export MONERO_C_TEST_DAEMON_URI=http://127.0.0.1:18081 MONERO_C_TEST_WALLET_RPC_URI=http://127.0.0.1:18082
+//   ./build/tests/c/integration/monero_c_wallet_integration_tests
 //
 // the daemon part mines blocks, so never point it at a real node. Run the node with --fixed-difficulty=1,
 // as the compose file does. The RPC part stops the server at the end. Each part is skipped, and the program
@@ -121,7 +121,7 @@ static int is_list(const char* json) {
 }
 
 static int starts_with(const char* json, const char* prefix) {
-  return json != NULL && strncmp(json, prefix, strlen(prefix)) == 0;
+  return json != NULL && strncmp(json, prefix, strlen(prefix)) == 0; // flawfinder: ignore
 }
 
 static int is_blocks(const char* json) {

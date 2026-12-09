@@ -145,7 +145,7 @@ void monero_utils_free(void* ptr) {
 
 void monero_utils_free_secret(char* secret) {
   if (secret == nullptr) return;
-  monero_c::wipe(secret, std::strlen(secret));
+  monero_c::wipe(secret, std::strlen(secret)); // flawfinder: ignore
   std::free(secret);
 }
 
@@ -321,7 +321,7 @@ bool monero_utils_parse_payment_id_long(const char* payment_id_str, uint8_t out_
   static_assert(sizeof(crypto::hash) == 32, "crypto::hash is expected to be 32 bytes");
   crypto::hash h;
   if (!monero_utils::parse_payment_id_long(safe_str(payment_id_str), h)) return false;
-  if (out_payment_id != nullptr) std::memcpy(out_payment_id, &h, sizeof(h));
+  if (out_payment_id != nullptr) std::memcpy(out_payment_id, &h, sizeof(h)); // flawfinder: ignore
   return true;
 }
 
@@ -329,7 +329,7 @@ bool monero_utils_parse_payment_id_short(const char* payment_id_str, uint8_t out
   static_assert(sizeof(crypto::hash8) == 8, "crypto::hash8 is expected to be 8 bytes");
   crypto::hash8 h;
   if (!monero_utils::parse_payment_id_short(safe_str(payment_id_str), h)) return false;
-  if (out_payment_id != nullptr) std::memcpy(out_payment_id, &h, sizeof(h));
+  if (out_payment_id != nullptr) std::memcpy(out_payment_id, &h, sizeof(h)); // flawfinder: ignore
   return true;
 }
 

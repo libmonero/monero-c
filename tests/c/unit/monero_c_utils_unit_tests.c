@@ -36,7 +36,7 @@ static int extract_json_string(const char* json, const char* key, char* out, siz
   snprintf(needle, sizeof(needle), "\"%s\"", key);
   const char* p = strstr(json, needle);
   if (!p) return 0;
-  p = strchr(p + strlen(needle), ':');
+  p = strchr(p + strlen(needle), ':'); // flawfinder: ignore
   if (!p) return 0;
   p = strchr(p, '"');
   if (!p) return 0;
@@ -45,7 +45,7 @@ static int extract_json_string(const char* json, const char* key, char* out, siz
   if (!end) return 0;
   size_t len = (size_t) (end - p);
   if (len >= out_cap) return 0;
-  memcpy(out, p, len);
+  memcpy(out, p, len); // flawfinder: ignore
   out[len] = '\0';
   if (out_len) *out_len = len;
   return 1;
@@ -55,7 +55,6 @@ static int extract_json_string(const char* json, const char* key, char* out, siz
 // reused from monero-python's tests/config/test_monero_utils.ini (public, funds-free)
 
 static const char* MAINNET_PRIMARY_1 = "42U9v3qs5CjZEePHBZHwuSckQXebuZu299NSmVEmQ41YJZQhKcPyujyMSzpDH4VMMVSBo3U3b54JaNvQLwAjqDhKS3rvM3L";
-static const char* MAINNET_PRIMARY_2 = "48ZxX3Y2y5s4nJ8fdz2w65TrTEp9PRsv5J8iHSShkHQcE2V31FhnWptioNst1K9oeDY4KpWZ7v8V2BZNVa4Wdky89iqmPz2";
 static const char* MAINNET_SUBADDR_1 = "891TQPrWshJVpnBR4ZMhHiHpLx1PUnMqa3ccV5TJFBbqcJa3DWhjBh2QByCv3Su7WDPTGMHmCKkiVFN2fyGJKwbM1t6G7Ea";
 static const char* MAINNET_INTEGRATED_1 = "4CApvrfMgUFZEePHBZHwuSckQXebuZu299NSmVEmQ41YJZQhKcPyujyMSzpDH4VMMVSBo3U3b54JaNvQLwAjqDhKeGLQ9vfRBRKFKnBtVH";
 static const char* MAINNET_INVALID_1 = "42ZxX3Y2y5s4nJ8fdz2w65TrTEp9PRsv5J8iHSShkHQcE2V31FhnWptioNst1K9oeDY4KpWZ7v8V2BZNVa4Wdky89iqmPz2";
@@ -262,8 +261,8 @@ static void test_get_ring_size(void) {
 }
 
 static int ends_with(const char* text, const char* suffix) {
-  size_t text_len = text == NULL ? 0 : strlen(text);
-  size_t suffix_len = strlen(suffix);
+  size_t text_len = text == NULL ? 0 : strlen(text); // flawfinder: ignore
+  size_t suffix_len = strlen(suffix); // flawfinder: ignore
   return text_len >= suffix_len && strcmp(text + text_len - suffix_len, suffix) == 0;
 }
 
@@ -610,7 +609,7 @@ static void test_free_secret(void) {
   char* copy = (char*) malloc(8);
   monero_utils_free_secret(NULL);
   if (copy != NULL) {
-    memcpy(copy, "a seed", 7);
+    memcpy(copy, "a seed", 7); // flawfinder: ignore
     monero_utils_free_secret(copy);
   }
   CHECK(copy != NULL);

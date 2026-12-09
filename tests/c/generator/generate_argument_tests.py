@@ -214,7 +214,7 @@ def generate():
             body = 'return %s;' % call
         else:
             body = '(void) %s; return MONERO_OK;' % call
-        wrappers.append('static monero_result call_%s(void** a) { %s }' % (name, body if params else body.replace('a[', 'a[') ))
+        wrappers.append('static monero_result call_%s(void** a) { %s }' % (name, body if params else '(void) a; ' + body))
         mask = 0
         for index, (_, pname) in enumerate(params):
             if pname in required:

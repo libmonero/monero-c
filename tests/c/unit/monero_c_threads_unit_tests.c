@@ -332,7 +332,7 @@ static void test_listeners_from_many_threads(void) {
   listener_handles shared;
   const char* paths[2] = {"monero_c_threads_listener_a", "monero_c_threads_listener_b"};
   monero_rpc_connection* connection = NULL;
-  monero_wallet_listener_callbacks wallet_callbacks = {sizeof(monero_wallet_listener_callbacks)};
+  monero_wallet_listener_callbacks wallet_callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL, NULL, NULL};
   memset(&shared, 0, sizeof(shared));
   pthread_mutex_init(&shared.lock, NULL);
   EXPECT_OK(monero_rpc_connection_create(CLOSED_PORT, &connection));
@@ -408,7 +408,7 @@ static void* freeing_worker(void* arg) {
 static void test_free_while_removing_listeners(void) {
   const char* path = "monero_c_threads_free";
   monero_wallet* wallet = NULL;
-  monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks)};
+  monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL, NULL, NULL};
   remove_files(path);
   EXPECT_OK(monero_wallet_create_from_seed(path, PASSWORD, MAINNET, SEED, NULL, 0, NULL, &wallet));
   if (wallet == NULL) return;

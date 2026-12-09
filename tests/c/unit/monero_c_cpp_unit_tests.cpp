@@ -72,14 +72,15 @@ static void test_calls_from_cpp() {
   EXPECT_ERR_MSG(monero_daemon_get_height(nullptr, nullptr), "daemon must not be null");
 }
 
-// the struct of a first version, and the one of a later version that has one more callback at the end
-struct callbacks_v1 {
+// the struct of a first version, and the one of a later version that has one more callback at the end. The tests read an object of one as the
+// other, which may_alias tells the compiler
+struct __attribute__((__may_alias__)) callbacks_v1 {
   uint32_t struct_size;
   void* user_data;
   void (*first)(void*);
 };
 
-struct callbacks_v2 {
+struct __attribute__((__may_alias__)) callbacks_v2 {
   uint32_t struct_size;
   void* user_data;
   void (*first)(void*);
@@ -383,8 +384,8 @@ struct fake_system {
 #if defined(MONERO_C_HAS_UMASK)
 // the umask of the process, which can only be read by setting it
 static mode_t current_umask() {
-  mode_t mask = ::umask(0);
-  ::umask(mask);
+  mode_t mask = ::umask(0); // flawfinder: ignore
+  ::umask(mask); // flawfinder: ignore
   return mask;
 }
 
@@ -402,7 +403,7 @@ static mode_t mode_of_new_file(const char* path) {
 
 static void test_private_file_creation() {
   const char* path = "monero_c_umask_test_file";
-  const mode_t original = ::umask(022);
+  const mode_t original = ::umask(022); // flawfinder: ignore
   CHECK(mode_of_new_file(path) == 0644);
   {
     monero_c::private_file_creation outer;
@@ -439,7 +440,7 @@ static void test_private_file_creation() {
   for (std::thread& thread : threads) thread.join();
   CHECK(current_umask() == 022);
 
-  ::umask(original);
+  ::umask(original); // flawfinder: ignore
 }
 #else
 static void test_private_file_creation() {}

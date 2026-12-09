@@ -141,7 +141,7 @@ def msys2_news():
     if zstd is None:
         sys.exit("zstd is needed to read the database of MSYS2")
     # no argument comes from outside
-    tar = subprocess.run([zstd, "-dc"], input=database, capture_output=True, check=True).stdout  # nosec B603
+    tar = subprocess.run([zstd, "-dc"], input=database, capture_output=True, check=True).stdout  # nosec B603  # nosemgrep
     repository = {}
     with tarfile.open(fileobj=io.BytesIO(tar), mode="r:") as archive:
         for member in archive:

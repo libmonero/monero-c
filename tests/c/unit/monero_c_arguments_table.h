@@ -96,9 +96,9 @@ static monero_result call_monero_daemon_submit_blocks(void** a) { return monero_
 static monero_result call_monero_daemon_submit_tx_hex(void** a) { return monero_daemon_submit_tx_hex((monero_daemon*) a[0], (const char*) a[1], *(bool*) a[2], (char**) a[3]); }
 static monero_result call_monero_daemon_wait_for_next_block_header(void** a) { return monero_daemon_wait_for_next_block_header((monero_daemon*) a[0], (char**) a[1]); }
 static monero_result call_monero_daemon_wait_for_next_block_header_timeout(void** a) { return monero_daemon_wait_for_next_block_header_timeout((monero_daemon*) a[0], *(uint32_t*) a[1], (char**) a[2], (bool*) a[3]); }
-static monero_result call_monero_last_error(void** a) { (void) monero_last_error(); return MONERO_OK; }
-static monero_result call_monero_last_error_code(void** a) { (void) monero_last_error_code(); return MONERO_OK; }
-static monero_result call_monero_last_error_rpc_code(void** a) { (void) monero_last_error_rpc_code(); return MONERO_OK; }
+static monero_result call_monero_last_error(void** a) { (void) a; (void) monero_last_error(); return MONERO_OK; }
+static monero_result call_monero_last_error_code(void** a) { (void) a; (void) monero_last_error_code(); return MONERO_OK; }
+static monero_result call_monero_last_error_rpc_code(void** a) { (void) a; (void) monero_last_error_rpc_code(); return MONERO_OK; }
 static monero_result call_monero_rpc_connection_check_connection(void** a) { return monero_rpc_connection_check_connection((monero_rpc_connection*) a[0], (const uint32_t*) a[1], (bool*) a[2]); }
 static monero_result call_monero_rpc_connection_create(void** a) { return monero_rpc_connection_create((const char*) a[0], (monero_rpc_connection**) a[1]); }
 static monero_result call_monero_rpc_connection_free(void** a) { (void) monero_rpc_connection_free((monero_rpc_connection*) a[0]); return MONERO_OK; }
@@ -125,7 +125,7 @@ static monero_result call_monero_utils_get_abi_version(void** a) { return monero
 static monero_result call_monero_utils_get_default_ringdb_path(void** a) { return monero_utils_get_default_ringdb_path(*(int32_t*) a[0], (char**) a[1]); }
 static monero_result call_monero_utils_get_integrated_address(void** a) { return monero_utils_get_integrated_address(*(int32_t*) a[0], (const char*) a[1], (const char*) a[2], (char**) a[3]); }
 static monero_result call_monero_utils_get_payment_uri(void** a) { return monero_utils_get_payment_uri((const char*) a[0], *(int32_t*) a[1], (char**) a[2]); }
-static monero_result call_monero_utils_get_ring_size(void** a) { (void) monero_utils_get_ring_size(); return MONERO_OK; }
+static monero_result call_monero_utils_get_ring_size(void** a) { (void) a; (void) monero_utils_get_ring_size(); return MONERO_OK; }
 static monero_result call_monero_utils_is_valid_address(void** a) { (void) monero_utils_is_valid_address((const char*) a[0], *(int32_t*) a[1]); return MONERO_OK; }
 static monero_result call_monero_utils_is_valid_language(void** a) { (void) monero_utils_is_valid_language((const char*) a[0]); return MONERO_OK; }
 static monero_result call_monero_utils_is_valid_mnemonic(void** a) { (void) monero_utils_is_valid_mnemonic((const char*) a[0], (const char*) a[1]); return MONERO_OK; }

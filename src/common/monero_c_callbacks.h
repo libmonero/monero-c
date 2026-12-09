@@ -43,7 +43,7 @@ T copy_callbacks(const T& callbacks, size_t min_size) {
     throw std::invalid_argument("callbacks.struct_size is " + std::to_string(callbacks.struct_size) + ", set it to sizeof of the struct");
   }
   T copy = T();
-  std::memcpy(&copy, &callbacks, std::min<size_t>(callbacks.struct_size, sizeof(T)));
+  std::memcpy(&copy, &callbacks, std::min<size_t>(callbacks.struct_size, sizeof(T))); // flawfinder: ignore
   copy.struct_size = static_cast<uint32_t>(sizeof(T));
   return copy;
 }

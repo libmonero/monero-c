@@ -355,6 +355,7 @@
         "noenv",
         "noexecstack",
         "noopener",
+        "nosemgrep",
         "nosubgrouping",
         "nowrap",
         "NSPACES",

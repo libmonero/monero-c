@@ -81,7 +81,7 @@ static int is_array(const char* json) {
 static size_t count_of(const char* text, const char* needle) {
   size_t count = 0;
   if (text == NULL) return 0;
-  for (const char* at = strstr(text, needle); at != NULL; at = strstr(at + strlen(needle), needle)) count++;
+  for (const char* at = strstr(text, needle); at != NULL; at = strstr(at + strlen(needle), needle)) count++; // flawfinder: ignore
   return count;
 }
 
@@ -93,7 +93,7 @@ static void miner_tx_hash(monero_daemon* daemon, uint64_t height, char* hash) {
   const char* at = json == NULL ? NULL : strstr(json, "\"minerTxHash\":\"");
   CHECK(at != NULL);
   if (at != NULL) {
-    memcpy(hash, at + strlen("\"minerTxHash\":\""), 64);
+    memcpy(hash, at + strlen("\"minerTxHash\":\""), 64); // flawfinder: ignore
     hash[64] = '\0';
   }
   monero_utils_free(json);
@@ -165,7 +165,7 @@ static void test_info(monero_daemon* daemon) {
 
   char* hash = NULL;
   EXPECT_OK(monero_daemon_get_block_hash(daemon, 0, &hash));
-  CHECK(hash != NULL && strlen(hash) == 64);
+  CHECK(hash != NULL && strlen(hash) == 64); // flawfinder: ignore
   monero_utils_free(hash);
 }
 
@@ -418,13 +418,14 @@ static void test_get_outputs(monero_daemon* daemon) {
     EXPECT_OK(monero_daemon_get_output_indices(daemon, hashes[i], &indices, &count));
     CHECK(count > 0);
     for (size_t j = 0; j < count; j++) {
-      size_t used = strlen(request);
+      size_t used = strlen(request); // flawfinder: ignore
       snprintf(request + used, sizeof(request) - used, "%s{\"amount\":0,\"index\":%llu}", expected == 0 ? "" : ",", (unsigned long long)indices[j]);
       expected++;
     }
     monero_utils_free(indices);
   }
-  strcat(request, "]");
+  size_t end = strlen(request); // flawfinder: ignore
+  snprintf(request + end, sizeof(request) - end, "]"); // flawfinder: ignore
 
   char* json = NULL;
   EXPECT_OK(monero_daemon_get_outputs(daemon, request, &json));

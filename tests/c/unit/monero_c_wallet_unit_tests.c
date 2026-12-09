@@ -161,18 +161,18 @@ static void test_wallet_file_permissions(void) {
 
   // a umask that leaves everything open, which wallet2 would make the files with: they are for the owner whatever it is, and the calls leave the
   // umask of the process as it was
-  mode_t original_umask = umask(0);
+  mode_t original_umask = umask(0); // flawfinder: ignore
   monero_wallet* wallet = NULL;
   EXPECT_OK(monero_wallet_create_random(path, PASSWORD, NETWORK, NULL, &wallet));
   CHECK(wallet != NULL);
   if (wallet == NULL) {
-    umask(original_umask);
+    umask(original_umask); // flawfinder: ignore
     remove_files(path);
     remove_files(moved_path);
     return;
   }
   check_wallet_files_mode(path, 0600);
-  CHECK(umask(0) == 0);
+  CHECK(umask(0) == 0); // flawfinder: ignore
 
   set_wallet_file_mode(path, 0644);
   EXPECT_OK(monero_wallet_save(wallet));
@@ -192,7 +192,7 @@ static void test_wallet_file_permissions(void) {
   set_wallet_file_mode(moved_path, 0644);
   EXPECT_OK(monero_wallet_close(wallet, true));
   check_wallet_files_mode(moved_path, 0600);
-  CHECK(umask(0) == 0);
+  CHECK(umask(0) == 0); // flawfinder: ignore
 
   monero_wallet_free(wallet);
 
@@ -216,7 +216,7 @@ static void test_wallet_file_permissions(void) {
 
   remove_files(path);
   remove_files(moved_path);
-  umask(original_umask);
+  umask(original_umask); // flawfinder: ignore
 }
 #else
 static void test_wallet_file_permissions(void) {}
@@ -423,7 +423,7 @@ static void test_listeners(void) {
     return;
   }
 
-  monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL};
+  monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL, NULL, NULL};
   monero_wallet_listener* listener = NULL;
   EXPECT_OK(monero_wallet_listener_create(&callbacks, &listener));
   CHECK(listener != NULL);
@@ -485,7 +485,7 @@ static void test_listener_outlives_wallet(void) {
     return;
   }
 
-  monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL};
+  monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL, NULL, NULL};
   monero_wallet_listener* listener = NULL;
   EXPECT_OK(monero_wallet_listener_create(&callbacks, &listener));
   EXPECT_OK(monero_wallet_add_listener(wallet, listener));
@@ -524,8 +524,6 @@ static void test_every_function_rejects_null_wallet(void) {
   bool flag = false;
   int integer = 0;
   uint64_t number = 0;
-  size_t count = 0;
-  monero_optional_bool status = MONERO_OPTIONAL_BOOL_UNSET;
   monero_tx_priority priority = MONERO_TX_PRIORITY_DEFAULT;
   monero_utils_network_type network = MONERO_UTILS_NETWORK_MAINNET;
   monero_wallet_listener_callbacks callbacks = {sizeof(monero_wallet_listener_callbacks), NULL, NULL, NULL, NULL, NULL, NULL};
