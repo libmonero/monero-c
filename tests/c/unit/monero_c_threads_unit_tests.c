@@ -31,7 +31,12 @@ int main(void) {
 
 #else
 
+#include <errno.h>
+#include <netinet/in.h>
 #include <pthread.h>
+#include <sys/socket.h>
+#include <time.h>
+#include <unistd.h>
 
 // what the library promises for several threads: the functions that take no handle can be called from any thread, each thread has its own
 // last error, handles that are not shared don't interfere, and the handles that the headers call safe to share are. Run it under
@@ -438,6 +443,383 @@ static void test_free_while_removing_listeners(void) {
   remove_files(path);
 }
 
+// ------------------------- ONE LISTENER, TWO THREADS -------------------------
+
+// a daemon on a local port that answers each request with the header of a new block, so that its poller calls the listeners at every
+// poll. It serves one client at a time and keeps its socket open, as the epee client expects
+typedef struct block_server {
+  int fd;
+  int port;
+  pthread_mutex_t lock;
+  int stop;
+} block_server;
+
+static int server_stopped(block_server* server) {
+  pthread_mutex_lock(&server->lock);
+  int stop = server->stop;
+  pthread_mutex_unlock(&server->lock);
+  return stop;
+}
+
+// reads one request up to the end of its body. Returns 0 when the client closed the connection
+static int read_request(int client) {
+  char buffer[8192];
+  size_t used = 0;
+  const char* end = NULL;
+  while (end == NULL) {
+    if (used + 1 >= sizeof(buffer)) return 0;
+    ssize_t n = recv(client, buffer + used, sizeof(buffer) - 1 - used, 0);
+    if (n <= 0) return 0;
+    used += (size_t) n;
+    buffer[used] = '\0';
+    end = strstr(buffer, "\r\n\r\n");
+  }
+  size_t header_len = (size_t) (end + 4 - buffer);
+  const char* length = strstr(buffer, "Content-Length:");
+  size_t body_len = length == NULL ? 0 : (size_t) strtoul(length + 15, NULL, 10);
+  if (header_len + body_len >= sizeof(buffer)) return 0;
+  while (used < header_len + body_len) {
+    ssize_t n = recv(client, buffer + used, sizeof(buffer) - 1 - used, 0);
+    if (n <= 0) return 0;
+    used += (size_t) n;
+  }
+  return 1;
+}
+
+static void* serve_blocks(void* arg) {
+  block_server* server = (block_server*) arg;
+  int block = 0;
+  while (!server_stopped(server)) {
+    int client = accept(server->fd, NULL, NULL);
+    if (client < 0) break;
+    while (!server_stopped(server) && read_request(client)) {
+      char header[160];
+      char body[256];
+      block++;
+      int body_len = snprintf(body, sizeof(body), "{\"jsonrpc\":\"2.0\",\"id\":\"0\",\"result\":{\"block_header\":{\"hash\":\"%064d\",\"height\":%d},\"status\":\"OK\"}}", block, block);
+      int header_len = snprintf(header, sizeof(header), "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\n\r\n", body_len);
+      if (send(client, header, (size_t) header_len, 0) < 0 || send(client, body, (size_t) body_len, 0) < 0) break;
+    }
+    close(client);
+  }
+  return NULL;
+}
+
+static int start_block_server(block_server* server, pthread_t* thread) {
+  struct sockaddr_in addr;
+  socklen_t addr_len = sizeof(addr);
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  addr.sin_port = 0;
+  server->fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (server->fd < 0) return 0;
+  if (bind(server->fd, (struct sockaddr*) &addr, sizeof(addr)) != 0 || listen(server->fd, 4) != 0 ||
+      getsockname(server->fd, (struct sockaddr*) &addr, &addr_len) != 0) {
+    close(server->fd);
+    return 0;
+  }
+  server->port = ntohs(addr.sin_port);
+  server->stop = 0;
+  pthread_mutex_init(&server->lock, NULL);
+  if (pthread_create(thread, NULL, serve_blocks, server) != 0) {
+    pthread_mutex_destroy(&server->lock);
+    close(server->fd);
+    return 0;
+  }
+  return 1;
+}
+
+// wakes the accept() of the server with a last connection, then joins it
+static void stop_block_server(block_server* server, pthread_t thread) {
+  struct sockaddr_in addr;
+  int fd = socket(AF_INET, SOCK_STREAM, 0);
+  pthread_mutex_lock(&server->lock);
+  server->stop = 1;
+  pthread_mutex_unlock(&server->lock);
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  addr.sin_port = htons((uint16_t) server->port);
+  if (fd >= 0) {
+    connect(fd, (struct sockaddr*) &addr, sizeof(addr));
+    close(fd);
+  }
+  pthread_join(thread, NULL);
+  pthread_mutex_destroy(&server->lock);
+  close(server->fd);
+}
+
+// what the callbacks of a listener leave for the test: how many ran, and whether the next one waits to be released
+typedef struct block_counter {
+  pthread_mutex_t lock;
+  pthread_cond_t changed;
+  int calls;
+  int hold;  // set by the test: the next callback waits until the test clears held
+  int held;  // set by the callback that waits
+} block_counter;
+
+static void count_block(void* user_data, const char* header_json) {
+  (void) header_json;
+  block_counter* counter = (block_counter*) user_data;
+  pthread_mutex_lock(&counter->lock);
+  counter->calls++;
+  if (counter->hold) {
+    counter->hold = 0;
+    counter->held = 1;
+    pthread_cond_broadcast(&counter->changed);
+    while (counter->held) pthread_cond_wait(&counter->changed, &counter->lock);
+  }
+  pthread_cond_broadcast(&counter->changed);
+  pthread_mutex_unlock(&counter->lock);
+}
+
+static void counter_init(block_counter* counter) {
+  memset(counter, 0, sizeof(*counter));
+  pthread_mutex_init(&counter->lock, NULL);
+  pthread_cond_init(&counter->changed, NULL);
+}
+
+static void counter_destroy(block_counter* counter) {
+  pthread_mutex_destroy(&counter->lock);
+  pthread_cond_destroy(&counter->changed);
+}
+
+static struct timespec deadline_after(long milliseconds) {
+  struct timespec deadline;
+  clock_gettime(CLOCK_REALTIME, &deadline);
+  deadline.tv_sec += milliseconds / 1000;
+  deadline.tv_nsec += (milliseconds % 1000) * 1000000L;
+  if (deadline.tv_nsec >= 1000000000L) {
+    deadline.tv_sec++;
+    deadline.tv_nsec -= 1000000000L;
+  }
+  return deadline;
+}
+
+static void sleep_ms(long milliseconds) {
+  struct timespec remaining;
+  remaining.tv_sec = milliseconds / 1000;
+  remaining.tv_nsec = (milliseconds % 1000) * 1000000L;
+  while (nanosleep(&remaining, &remaining) != 0 && errno == EINTR) {
+  }
+}
+
+static int calls_of(block_counter* counter) {
+  pthread_mutex_lock(&counter->lock);
+  int calls = counter->calls;
+  pthread_mutex_unlock(&counter->lock);
+  return calls;
+}
+
+// waits for a callback to run after the first calls, and returns 1 if one did within the milliseconds
+static int wait_for_call_after(block_counter* counter, int calls, long milliseconds) {
+  struct timespec deadline = deadline_after(milliseconds);
+  pthread_mutex_lock(&counter->lock);
+  while (counter->calls <= calls) {
+    if (pthread_cond_timedwait(&counter->changed, &counter->lock, &deadline) == ETIMEDOUT) break;
+  }
+  int came = counter->calls > calls;
+  pthread_mutex_unlock(&counter->lock);
+  return came;
+}
+
+// waits for the callback that the test asked to hold, and returns 1 if it holds within the milliseconds
+static int wait_for_hold(block_counter* counter, long milliseconds) {
+  struct timespec deadline = deadline_after(milliseconds);
+  pthread_mutex_lock(&counter->lock);
+  while (!counter->held) {
+    if (pthread_cond_timedwait(&counter->changed, &counter->lock, &deadline) == ETIMEDOUT) break;
+  }
+  int held = counter->held;
+  pthread_mutex_unlock(&counter->lock);
+  return held;
+}
+
+static void release_hold(block_counter* counter) {
+  pthread_mutex_lock(&counter->lock);
+  counter->held = 0;
+  pthread_cond_broadcast(&counter->changed);
+  pthread_mutex_unlock(&counter->lock);
+}
+
+static int is_listed(monero_daemon* daemon, monero_daemon_listener* listener) {
+  monero_daemon_listener** listeners = NULL;
+  size_t count = 0;
+  int found = 0;
+  if (monero_daemon_get_listeners(daemon, &listeners, &count) != MONERO_OK) return 0;
+  for (size_t i = 0; i < count; i++) {
+    if (listeners[i] == listener) found = 1;
+  }
+  monero_utils_free(listeners);
+  return found;
+}
+
+// the daemon calls a listener if and only if monero_daemon_get_listeners() lists it. Returns 1 if they agree
+static int daemon_agrees_with_list(monero_daemon* daemon, monero_daemon_listener* listener, block_counter* counter) {
+  int listed = is_listed(daemon, listener);
+  int called = wait_for_call_after(counter, calls_of(counter), listed ? 5000 : 400);
+  return listed == called;
+}
+
+typedef struct contested {
+  monero_daemon* daemon;
+  monero_daemon_listener* listener;
+  gate start;
+} contested;
+
+static void* remove_worker(void* arg) {
+  worker* w = (worker*) arg;
+  contested* shared = (contested*) w->shared;
+  WORKER_CHECK(w, monero_daemon_remove_listener(shared->daemon, shared->listener) == MONERO_OK);
+  return NULL;
+}
+
+// even threads add and then remove the listener, and odd ones remove and then add it
+static void* add_remove_worker(void* arg) {
+  worker* w = (worker*) arg;
+  contested* shared = (contested*) w->shared;
+  gate_wait(&shared->start);
+  for (int i = 0; i < 60; i++) {
+    if (w->index % 2 == 0) {
+      WORKER_CHECK(w, monero_daemon_add_listener(shared->daemon, shared->listener) == MONERO_OK);
+      WORKER_CHECK(w, monero_daemon_remove_listener(shared->daemon, shared->listener) == MONERO_OK);
+    } else {
+      WORKER_CHECK(w, monero_daemon_remove_listener(shared->daemon, shared->listener) == MONERO_OK);
+      WORKER_CHECK(w, monero_daemon_add_listener(shared->daemon, shared->listener) == MONERO_OK);
+    }
+  }
+  return NULL;
+}
+
+// frees the listener, which must unregister it if it is still added: no callback runs after the free. A daemon that disagrees with its list
+// is cleared first, so that the free doesn't leave it calling freed memory
+static void free_and_check_silence(monero_daemon* daemon, monero_daemon_listener* listener, block_counter* counter, int agreed) {
+  if (!agreed) EXPECT_OK(monero_daemon_remove_listeners(daemon));
+  monero_daemon_listener_free(listener);
+  int calls = calls_of(counter);
+  sleep_ms(300);
+  CHECK(calls_of(counter) == calls);
+}
+
+typedef struct block_daemon {
+  block_server server;
+  pthread_t server_thread;
+  monero_daemon* daemon;
+  monero_daemon_listener* listener;
+  block_counter counter;
+  int started;
+} block_daemon;
+
+// the daemon of the server, with a poller that runs every 10 ms, and a listener that counts its callbacks
+static int block_daemon_start(block_daemon* d) {
+  char uri[64];
+  monero_daemon_listener_callbacks callbacks;
+  memset(d, 0, sizeof(*d));
+  counter_init(&d->counter);
+  memset(&callbacks, 0, sizeof(callbacks));
+  callbacks.struct_size = sizeof(callbacks);
+  callbacks.user_data = &d->counter;
+  callbacks.on_block_header = count_block;
+  if (!start_block_server(&d->server, &d->server_thread)) {
+    CHECK(!"cannot start the fake daemon");
+    return 0;
+  }
+  d->started = 1;
+  snprintf(uri, sizeof(uri), "http://127.0.0.1:%d", d->server.port);
+  EXPECT_OK(monero_daemon_connect(uri, NULL, NULL, NULL, NULL, 10000, &d->daemon));
+  EXPECT_OK(monero_daemon_listener_create(&callbacks, &d->listener));
+  if (d->daemon != NULL && d->listener != NULL) {
+    EXPECT_OK(monero_daemon_set_poll_period(d->daemon, 10));
+    return 1;
+  }
+  monero_daemon_listener_free(d->listener);
+  d->listener = NULL;
+  return 0;
+}
+
+// the daemon is freed before the server stops, as its poller may be in the middle of a request
+static void block_daemon_stop(block_daemon* d) {
+  monero_daemon_free(d->daemon);
+  if (d->started) stop_block_server(&d->server, d->server_thread);
+  counter_destroy(&d->counter);
+}
+
+// a listener that is added while its removal waits for a callback. The removal has erased it from the daemon, the add puts it back, and
+// the removal must not forget it: the daemon calls the listener, so the list has to show it, and its free has to unregister it
+static void test_add_during_removal(void) {
+  block_daemon d;
+  if (!block_daemon_start(&d)) {
+    block_daemon_stop(&d);
+    return;
+  }
+  d.counter.hold = 1;
+  EXPECT_OK(monero_daemon_add_listener(d.daemon, d.listener));
+  int holding = wait_for_hold(&d.counter, 10000);
+  CHECK(holding);
+  if (holding) {
+    contested shared;
+    worker removal;
+    pthread_t thread;
+    memset(&shared, 0, sizeof(shared));
+    shared.daemon = d.daemon;
+    shared.listener = d.listener;
+    memset(&removal, 0, sizeof(removal));
+    removal.shared = &shared;
+    CHECK(pthread_create(&thread, NULL, remove_worker, &removal) == 0);
+    // the removal erases the listener at once, and then waits for the callback that is held
+    sleep_ms(200);
+    EXPECT_OK(monero_daemon_add_listener(d.daemon, d.listener));
+    release_hold(&d.counter);
+    pthread_join(thread, NULL);
+    g_checks += removal.checks;
+    g_failures += removal.failures;
+    int agreed = daemon_agrees_with_list(d.daemon, d.listener, &d.counter);
+    CHECK(agreed);
+    free_and_check_silence(d.daemon, d.listener, &d.counter, agreed);
+  } else {
+    release_hold(&d.counter);
+    EXPECT_OK(monero_daemon_remove_listeners(d.daemon));
+    monero_daemon_listener_free(d.listener);
+  }
+  block_daemon_stop(&d);
+}
+
+// two threads add and remove one listener over and over. Whoever comes last wins, and the daemon and the list agree on who it was
+static void test_add_and_remove_from_two_threads(void) {
+  block_daemon d;
+  contested shared;
+  pthread_t threads[2];
+  worker workers[2];
+  int started = 0;
+  if (!block_daemon_start(&d)) {
+    block_daemon_stop(&d);
+    return;
+  }
+  memset(&shared, 0, sizeof(shared));
+  shared.daemon = d.daemon;
+  shared.listener = d.listener;
+  gate_init(&shared.start, 2);
+  for (int i = 0; i < 2; i++) {
+    memset(&workers[i], 0, sizeof(workers[i]));
+    workers[i].index = i;
+    workers[i].shared = &shared;
+    if (pthread_create(&threads[i], NULL, add_remove_worker, &workers[i]) == 0) started++;
+    else break;
+  }
+  CHECK(started == 2);
+  for (int i = 0; i < started; i++) {
+    pthread_join(threads[i], NULL);
+    g_checks += workers[i].checks;
+    g_failures += workers[i].failures;
+  }
+  gate_destroy(&shared.start);
+  int agreed = daemon_agrees_with_list(d.daemon, d.listener, &d.counter);
+  CHECK(agreed);
+  free_and_check_silence(d.daemon, d.listener, &d.counter, agreed);
+  block_daemon_stop(&d);
+}
+
 int main(void) {
   // Initialize lazy state in the uninstrumented Monero archives before the parallel calls.
   CHECK(monero_utils_is_valid_mnemonic(SEED, "English"));
@@ -456,6 +838,8 @@ int main(void) {
   test_shared_connection_and_daemon();
   test_listeners_from_many_threads();
   test_free_while_removing_listeners();
+  test_add_during_removal();
+  test_add_and_remove_from_two_threads();
 
   printf("%d/%d checks passed\n", g_checks - g_failures, g_checks);
   return g_failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;

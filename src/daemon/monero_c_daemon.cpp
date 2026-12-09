@@ -36,6 +36,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdio>
+#include <exception>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -295,6 +296,28 @@ struct monero_daemon_listener {
   std::mutex registration_mutex; // guards registered_with and registry, so the check and the registration in add_listener are one step
 };
 
+namespace {
+
+// makes the handle and the list of the daemon say what the set of the daemon says about the listener, which is what decides if the daemon
+// calls it. The add and the end of the removal both do it with the registration_mutex held, so one can't undo the other: a listener that is
+// added while its removal waits for a callback is still tracked when the removal returns. Only the address of the adapter is compared, so a
+// listener that another thread frees is never read
+void track_listener(monero_daemon* daemon, monero_daemon_listener* listener) {
+  if (daemon->rpc->get_listeners().count(&listener->adapter) != 0) {
+    listener->registered_with = daemon->rpc;
+    listener->registry = daemon->registry;
+    daemon->registry->add(listener);
+    return;
+  }
+  daemon->registry->remove(listener);
+  if (listener->registered_with.lock() == daemon->rpc) {
+    listener->registered_with.reset();
+    listener->registry.reset();
+  }
+}
+
+} // namespace
+
 extern "C" {
 
 // ------------------------------ CONNECTION ----------------------------------
@@ -381,24 +404,35 @@ monero_result monero_daemon_add_listener(monero_daemon* daemon, monero_daemon_li
     std::shared_ptr<monero::monero_daemon_rpc> current = listener->registered_with.lock();
     // remove_listeners() of that daemon leaves the link of the listener as it was, so the set of the daemon says if it still holds it
     if (current && current != daemon->rpc && current->get_listeners().count(&listener->adapter) != 0) throw std::runtime_error("listener is already registered with another daemon");
-    daemon->rpc->add_listener(listener->adapter);
-    listener->registered_with = daemon->rpc;
-    listener->registry = daemon->registry;
-    daemon->registry->add(listener);
+    // monero-cpp inserts the listener before it starts the poller, so the daemon can hold it when this fails: it is tracked either way
+    std::exception_ptr failure;
+    try {
+      daemon->rpc->add_listener(listener->adapter);
+    } catch (...) {
+      failure = std::current_exception();
+    }
+    track_listener(daemon, listener);
+    if (failure) std::rethrow_exception(failure);
   });
 }
 
 monero_result monero_daemon_remove_listener(monero_daemon* daemon, monero_daemon_listener* listener) {
   if (!require(daemon, "daemon") || !require(listener, "listener")) return MONERO_ERROR;
   return guard([&] {
-    // remove_listener waits for callbacks, so the lock is taken after it returns
-    daemon->rpc->remove_listener(listener->adapter);
-    daemon->registry->remove(listener);
-    std::lock_guard<std::mutex> lock(listener->registration_mutex);
-    if (listener->registered_with.lock() == daemon->rpc) {
-      listener->registered_with.reset();
-      listener->registry.reset();
+    // remove_listener waits for callbacks, so the lock is not held over it: a callback can call this function for its own listener, and
+    // the lock would then wait for the callback and the callback for the lock
+    std::exception_ptr failure;
+    try {
+      daemon->rpc->remove_listener(listener->adapter);
+    } catch (...) {
+      failure = std::current_exception();
     }
+    {
+      // another thread can add the listener again during the wait, and then the daemon holds it and the add has recorded it
+      std::lock_guard<std::mutex> lock(listener->registration_mutex);
+      track_listener(daemon, listener);
+    }
+    if (failure) std::rethrow_exception(failure);
   });
 }
 

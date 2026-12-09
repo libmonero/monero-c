@@ -58,8 +58,9 @@ typedef struct monero_daemon monero_daemon;
  * monero_daemon_listener_create() and release it with monero_daemon_listener_free().
  *
  * @par Thread safety
- * The listener has no lock of its own, so don't add, remove or free it from two threads at
- * once. Different listeners on one daemon can be managed from different threads.
+ * Adding and removing the same listener from several threads is safe: it ends registered or not,
+ * and monero_daemon_listener_free() unregisters it if it is. Don't free it while another thread
+ * uses it. Different listeners on one daemon can be managed from different threads.
  */
 typedef struct monero_daemon_listener monero_daemon_listener;
 
@@ -173,6 +174,8 @@ MONERO_EXPORT void monero_daemon_listener_free(monero_daemon_listener* listener)
 /**
  * Register a listener. Adding a listener that is already registered does nothing.
  * A listener can be registered with one daemon at a time, so adding it to another daemon fails until it is removed from the first one.
+ * Adding a listener while another thread removes it neither waits nor fails: the listener is registered again, and the removal
+ * still returns after the callbacks in progress have finished.
  *
  * @param daemon is the handle returned by monero_daemon_connect()
  * @param listener is the listener to register
@@ -182,6 +185,7 @@ MONERO_EXPORT monero_result monero_daemon_add_listener(monero_daemon* daemon, mo
 
 /**
  * Unregister a listener. Returns after any callback of that listener in progress has finished.
+ * If another thread adds the listener again meanwhile, it stays registered, and its callbacks keep coming.
  *
  * @param daemon is the handle returned by monero_daemon_connect()
  * @param listener is the listener to unregister
