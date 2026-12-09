@@ -16,6 +16,8 @@ MONERO_C_BUILD_DIR="$PWD/build-dotnet" dotnet test monero-c.sln --configuration 
 
 `-p:MoneroCSkipNative=true` keeps the solution from building the library again in `build/`, and `MONERO_C_BUILD_DIR` is where the C tests that it lists are.
 
+The test projects refer to `Monero.Native` only if `packaging/dotnet-core/packages` has it, so that a clean checkout can be restored without it, as the automatic dependency submission of GitHub does. Building them without the package fails with the command that makes it.
+
 Unit tests need no daemon. The integration test loads the package and calls `monero_utils_get_ring_size()`. NuGet keeps a package by id and version in `~/.nuget/packages`, so after rebuilding the library under the same version, delete `~/.nuget/packages/monero.native/<version>` before `dotnet test`, or the tests run on the old library.
 
 ## Package contents

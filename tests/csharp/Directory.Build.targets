@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    The tests load the native library from the package Monero.Native, which CI and `dotnet pack packaging/dotnet-core/monero.pkgproj` leave in
+    packaging/dotnet-core/packages (see docs/dotnet.md). A checkout without it can be restored, which GitHub does for its dependency graph, but
+    the tests are not built until the package is there
+  -->
+  <Target Name="RequireMoneroNativePackage" BeforeTargets="BeforeBuild" Condition="!Exists('$(MoneroNativePackage)')">
+    <Error Text="The package $(MoneroNativePackage) is missing. Pack it with `dotnet pack packaging/dotnet-core/monero.pkgproj --configuration Release`, see docs/dotnet.md." />
+  </Target>
+
+</Project>
