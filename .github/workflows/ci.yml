@@ -27,6 +27,7 @@ on:
       - 'bin/pins_held.txt'
       - 'bin/docs.sh'
       - 'bin/lint_workflows.sh'
+      - '.github/workflows/cleanup-caches.yml'
       - '.github/workflows/codacy.yml'
       - '.github/workflows/docs.yml'
       - '.github/workflows/links.yml'

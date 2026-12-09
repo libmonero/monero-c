@@ -47,6 +47,7 @@ what it does.
 | Pins (`pins.yml`) | every Monday, and the pull requests that change a build, the README or the pins | the versions of the dependencies that are fixed by hand: the files have the same one, and on Monday there is no newer release that is not in `bin/pins_held.txt` |
 | Docs (`docs.yml`) | the pull requests that change `docs/`, a header, the README or the Makefile; called by CI on `main` | the strict build of the documentation site and of the Doxygen reference; on `main` it publishes them with the coverage report |
 | Codacy | the end of each run of CI | sends the coverage to Codacy |
+| Cleanup Caches (`cleanup-caches.yml`) | a pull request into `main` that is closed or merged | deletes the caches that the pull request made (see [docs/ci-ccache.md](docs/ci-ccache.md)) |
 
 The tests of CI run on the libraries that the builds of the same run made, so they start when the build of their platform ends. The checks are not
 required by GitHub: a maintainer merges a pull request once they pass. The cache of the builds is explained in [docs/ci-ccache.md](docs/ci-ccache.md), and a release in [RELEASING.md](RELEASING.md).
