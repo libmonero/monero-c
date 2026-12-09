@@ -43,6 +43,11 @@
     // submodule (Tencent/rapidjson). With manual it writes them only when asked
     "codacy.guardrails.instructionsFile": "manual",
 
+    // for now: the Codacy extension moves to the last repository that Git opens, so don't let it open the submodules, neither with the
+    // workspace nor with a file of external/
+    "git.detectSubmodules": false,
+    "git.autoRepositoryDetection": "subFolders",
+
     // the outputs that were captured for the docs, with their random addresses, and the lock file of pip are not text to check
     "cSpell.ignorePaths": [
         "docs/mkdocs/examples/**",
