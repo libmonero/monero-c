@@ -1,4 +1,4 @@
-# Monero C
+# Monero C ABI
 
 [![CI](https://github.com/libmonero/monero-c/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/libmonero/monero-c/actions/workflows/ci.yml)
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/b86089ef2a1c46769d6931d0057a8f6c)](https://app.codacy.com/gh/libmonero/monero-c/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
@@ -271,7 +271,7 @@ The build makes the shared library (`libmonero_c.so`, `libmonero_c.dylib` or `li
 ctest --test-dir build --output-on-failure
 ```
 
-The native unit tests in [tests/c/unit](https://github.com/libmonero/monero-c/tree/main/tests/c/unit) need nothing else. The native integration tests in [tests/c/integration](https://github.com/libmonero/monero-c/tree/main/tests/c/integration) call a regtest `monerod` and a `monero-wallet-rpc` server, so they are skipped unless `MONERO_C_TEST_DAEMON_URI` and `MONERO_C_TEST_WALLET_RPC_URI` point at them. The compose file starts both, with the same image that monero-python uses:
+The native unit tests in [tests/c/unit](https://github.com/libmonero/monero-c/tree/main/tests/c/unit) need nothing else. The native integration tests in [tests/c/integration](https://github.com/libmonero/monero-c/tree/main/tests/c/integration) call a regtest `monerod` and a `monero-wallet-rpc` server, so they are skipped unless `MONERO_C_TEST_DAEMON_URI` and `MONERO_C_TEST_WALLET_RPC_URI` point at them. The compose file starts both:
 
 ```bash
 docker compose -f tests/c/integration/docker-compose.yml up -d
