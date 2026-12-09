@@ -216,21 +216,15 @@ jobs:
         shell: msys2 {0}
 
     steps:
-      # only the scripts: bin/install_msys2_pins.sh and the list of the pins that it reads. .gitattributes keeps their line ends as LF, which bash needs
-      - name: Checkout the scripts
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: bin
-
       - name: Download the Windows build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: monero-c-windows
           path: artifact
 
-      # the MINGW64 packages that provide the DLLs monero_c.dll loads, the same ones the build job links. The package database is updated, as the build
-      # job does: the one of the MSYS2 installer is weeks old, and a package that MSYS2 publishes again under the same name fails its checksum
+      # libmonero_c.dll has its libraries inside, and the C++ unit test also needs the runtime of gcc. Nothing else is installed, so the check below
+      # fails for another MinGW library that the DLL starts to need. The package database is updated, as the build job does: the one of the MSYS2
+      # installer is weeks old, and a package that MSYS2 publishes again under the same name fails its checksum
       - name: Install MSYS2 and its MINGW64 packages
         uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
@@ -239,18 +233,6 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc-libs
             mingw-w64-x86_64-ntldd
-            mingw-w64-x86_64-openssl
-
-      # unbound is not in the list above: the mingw64 repository dropped it, and the one that the module links comes pinned with
-      # OpenSSL 3 here, since OpenSSL 4 does not build with the net_ssl.cpp of monero-project. the packages that run with that
-      # OpenSSL were rebuilt for it, so they go back with it: unbound, ldns, and the ones that cmake runs with (curl, libarchive,
-      # hiredis, libssh2 and ngtcp2), which do not start with OpenSSL 3 otherwise
-      - name: Install OpenSSL 3.6.5, unbound and the packages that run with it (pinned)
-        run: bin/install_msys2_pins.sh openssl
-
-      # libsodium is not in the list above either: the mingw64 repository dropped it, and the archive of the repository still has the last version
-      - name: Install libsodium 1.0.22 (pinned)
-        run: bin/install_msys2_pins.sh libsodium
 
       - name: Check the runtime dependencies
         run: |
