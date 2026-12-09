@@ -18,6 +18,7 @@
   `MONERO_OK` with an empty result.
 * A listener of the wallet of a server gets the confirmation of a transaction that confirmed and unlocked between two polls.
 * Sorting the outputs of a wallet no longer fails for two outputs of before RingCT with the same index, which are indices of their own for each amount.
+* Adding and removing the same daemon listener from two threads no longer leaves it registered but untracked. `monero_daemon_remove_listener()` could unregister it, an add from another thread could register it again meanwhile, and `monero_daemon_listener_free()` then didn't unregister it, so the daemon called back into freed memory. An add during a removal now registers the listener again, and the removal returns after the callbacks in progress have finished.
 
 ### Changed
 
