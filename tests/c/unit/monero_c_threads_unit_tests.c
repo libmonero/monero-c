@@ -37,6 +37,7 @@ int main(void) {
 #include <sched.h>
 #include <stdatomic.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -463,14 +464,24 @@ static int server_stopped(block_server* server) {
   return stop;
 }
 
+// reads from the client, and gives up when the server is stopped, so that a client that keeps its connection open can't hold the server. The socket
+// has a timeout, which is what lets the server look at its flag
+static ssize_t receive(block_server* server, int client, char* buffer, size_t size) {
+  for (;;) {
+    ssize_t n = recv(client, buffer, size, 0);
+    if (n >= 0) return n;
+    if ((errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) || server_stopped(server)) return -1;
+  }
+}
+
 // reads one request up to the end of its body. Returns 0 when the client closed the connection
-static int read_request(int client) {
+static int read_request(block_server* server, int client) {
   char buffer[8192];
   size_t used = 0;
   const char* end = NULL;
   while (end == NULL) {
     if (used + 1 >= sizeof(buffer)) return 0;
-    ssize_t n = recv(client, buffer + used, sizeof(buffer) - 1 - used, 0);
+    ssize_t n = receive(server, client, buffer + used, sizeof(buffer) - 1 - used);
     if (n <= 0) return 0;
     used += (size_t) n;
     buffer[used] = '\0';
@@ -481,7 +492,7 @@ static int read_request(int client) {
   size_t body_len = length == NULL ? 0 : (size_t) strtoul(length + 15, NULL, 10);
   if (header_len + body_len >= sizeof(buffer)) return 0;
   while (used < header_len + body_len) {
-    ssize_t n = recv(client, buffer + used, sizeof(buffer) - 1 - used, 0);
+    ssize_t n = receive(server, client, buffer + used, sizeof(buffer) - 1 - used);
     if (n <= 0) return 0;
     used += (size_t) n;
   }
@@ -493,8 +504,10 @@ static void* serve_blocks(void* arg) {
   int block = 0;
   while (!server_stopped(server)) {
     int client = accept(server->fd, NULL, NULL);
+    struct timeval timeout = {0, 100000};
     if (client < 0) break;
-    while (!server_stopped(server) && read_request(client)) {
+    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    while (!server_stopped(server) && read_request(server, client)) {
       char header[160];
       char body[512];
       block++;
@@ -1000,9 +1013,11 @@ static void test_add_wallet_listener_during_removal(void) {
   callbacks.struct_size = sizeof(callbacks);
   callbacks.user_data = &counter;
   callbacks.on_sync_progress = count_progress;
+  // regtest wallets, which take a daemon whatever its hard forks are. A wallet of mainnet asks for them, and when the server doesn't answer as a
+  // daemon does, wallet2 reads a variable that nothing sets, so whether the wallet connects depends on what the stack holds
   for (int i = 0; i < 2; i++) {
     remove_files(paths[i]);
-    EXPECT_OK(monero_wallet_create_from_seed(paths[i], PASSWORD, MAINNET, SEED, NULL, 0, NULL, &wallets[i]));
+    EXPECT_OK(monero_wallet_create_from_seed(paths[i], PASSWORD, MONERO_UTILS_NETWORK_REGTEST, SEED, NULL, 0, NULL, &wallets[i]));
   }
   EXPECT_OK(monero_wallet_listener_create(&callbacks, &listener));
   if (server_started && wallets[0] != NULL && wallets[1] != NULL && listener != NULL) {
