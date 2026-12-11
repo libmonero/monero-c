@@ -29,8 +29,7 @@ The package is not on pub.dev yet. Take `monero_native-<version>.tar.gz` from th
 
 ```yaml
 dependencies:
-  monero_native:
-    path: third_party/monero_native
+  monero_native: ^0.5.0-alpha.2
 ```
 
 ```dart

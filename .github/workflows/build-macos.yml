@@ -29,11 +29,15 @@ jobs:
       # is updated: ask the compiler for its version
       CCACHE_COMPILERCHECK: "%compiler% -v"
 
+    # the standard arm64 pools of macos-14 and macos-15 did not answer a whole day: a runner that
+    # is never acquired cancels the job before a step runs, and that cancellation is the one thing
+    # continue-on-error does not catch, so it takes the whole run down with it. the macos-26 pool
+    # answered every time it was tried, so the arm64 builds there and nowhere else.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-26
             arch: mac-arm64
             cpu: arm64
             march: armv8-a
@@ -149,7 +153,7 @@ jobs:
           echo "a5714234abe6e1f53647dd8cba7d69f65f71c558b7896ed218864ffcf405bcbd  hidapi-0.14.0.tar.gz" | shasum -a 256 -c
           tar xzf hidapi-0.14.0.tar.gz
           cd hidapi-hidapi-0.14.0
-          cmake -B build -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
+          cmake -B build -DBUILD_SHARED_LIBS=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 .
           cmake --build build
           sudo cmake --install build
 
@@ -200,7 +204,7 @@ jobs:
           cd build/release
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
+          cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
           make -j3 wallet cryptonote_protocol
           cd ../../../../../../
 
@@ -210,7 +214,7 @@ jobs:
           mkdir -p build
           cd build
           # shellcheck disable=SC2086
-          cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" $CMAKE_CCACHE ..
+          cmake -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$OPENSSL_ROOT_DIR" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 $CMAKE_CCACHE ..
           cmake --build . --target monero-cpp-static -j3
           cd ../../..
 

@@ -207,10 +207,10 @@ static void test_accounts_and_subaddresses(void) {
   EXPECT_OK(monero_wallet_get_subaddress_unlocked_balance(wallet, 0, 1, &balance));
   CHECK(balance == 0);
 
-  // a subaddress by its indices
+  // a subaddress by its indices, whose label the test set before
   json = NULL;
   EXPECT_OK(monero_wallet_get_subaddress(wallet, 0, 1, &json));
-  CHECK(contains(json, "\"accountIndex\":0") && contains(json, "\"index\":1"));
+  CHECK(contains(json, "\"accountIndex\":0") && contains(json, "\"index\":1") && contains(json, "\"label\":\"label2\""));
   monero_utils_free(json);
 
   // the account tags: tag, label, list, filter and untag

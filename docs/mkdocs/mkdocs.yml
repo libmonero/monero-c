@@ -43,6 +43,7 @@ nav:
     - Keys and Proofs: 'api/wallet/proofs.md'
     - Multisig: 'api/wallet/multisig.md'
     - RPC Server: 'api/wallet/rpc.md'
+    - Light Wallet: 'api/wallet/light.md'
   - Utilities: 'api/utils.md'
 - Data Model:
   - 'data-model/index.md'
