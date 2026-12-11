@@ -11,6 +11,6 @@ public class NativeLibraryTests
         Assert.Equal(16, GetRingSize());
     }
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_get_ring_size", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_get_ring_size", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetRingSize();
 }

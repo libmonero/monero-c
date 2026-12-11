@@ -93,39 +93,39 @@ public class MoneroUtilsTests
         Assert.Equal(ExpectedAbiPatch, patch);
     }
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_get_abi_version", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_get_abi_version", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetAbiVersion(out uint major, out uint minor, out uint patch);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_is_valid_address", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_is_valid_address", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool IsValidAddress([MarshalAs(UnmanagedType.LPUTF8Str)] string address, int networkType);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_is_valid_payment_id", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_is_valid_payment_id", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool IsValidPaymentId([MarshalAs(UnmanagedType.LPUTF8Str)] string paymentId);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_is_valid_payment_id_long", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_is_valid_payment_id_long", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool IsValidPaymentIdLong([MarshalAs(UnmanagedType.LPUTF8Str)] string paymentId);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_is_valid_payment_id_short", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_is_valid_payment_id_short", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool IsValidPaymentIdShort([MarshalAs(UnmanagedType.LPUTF8Str)] string paymentId);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_parse_payment_id_long", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_parse_payment_id_long", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool ParsePaymentIdLong([MarshalAs(UnmanagedType.LPUTF8Str)] string paymentId, [Out] byte[] output);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_parse_payment_id_short", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_parse_payment_id_short", CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.I1)]
     private static extern bool ParsePaymentIdShort([MarshalAs(UnmanagedType.LPUTF8Str)] string paymentId, [Out] byte[] output);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_xmr_to_atomic_units", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_xmr_to_atomic_units", CallingConvention = CallingConvention.Cdecl)]
     private static extern int XmrToAtomicUnits(double amount, out ulong output);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_atomic_units_to_xmr", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_atomic_units_to_xmr", CallingConvention = CallingConvention.Cdecl)]
     private static extern double AtomicUnitsToXmr(ulong amount);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_get_ring_size", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_get_ring_size", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetRingSize();
 }

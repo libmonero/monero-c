@@ -6,5 +6,5 @@ Name: monero_c
 Description: C ABI of monero-cpp for wallets and daemons of Monero
 URL: https://github.com/libmonero/monero-c
 Version: @MONERO_C_ABI_VERSION@
-Libs: -L${libdir} -lmonero_c
+Libs: -L${libdir} -lmonero-c
 Cflags: -I${includedir}

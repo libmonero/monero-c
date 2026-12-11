@@ -7,7 +7,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-workflow="$root/.github/workflows/markdown.yml"
+workflow="$root/.github/workflows/checks.yml"
 
 version=$(sed -n 's/^ *MARKDOWNLINT_CLI2_VERSION: *//p' "$workflow")
 if [ -z "$version" ]; then

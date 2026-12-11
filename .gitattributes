@@ -5,3 +5,5 @@ packaging/common/headers.txt text eol=lf
 # read by the check of the exports of the DLL, in bash, and by CMake
 tests/c/abi/monero_c.symbols text eol=lf
 bin/msys2_pins.txt text eol=lf
+# the Gradle wrapper of packaging/android/smoke: cmd.exe reads a batch file with CRLF, whatever the platform of the checkout
+*.bat text eol=crlf

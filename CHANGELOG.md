@@ -20,9 +20,49 @@
 * Sorting the outputs of a wallet no longer fails for two outputs of before RingCT with the same index, which are indices of their own for each amount.
 * Adding and removing the same daemon listener from two threads no longer leaves it registered but untracked. `monero_daemon_remove_listener()` could unregister it, an add from another thread could register it again meanwhile, and `monero_daemon_listener_free()` then didn't unregister it, so the daemon called back into freed memory. An add during a removal now registers the listener again, and the removal returns after the callbacks in progress have finished.
 * The same for a wallet listener: adding and removing it from two threads, with `monero_wallet_add_listener()`, `monero_wallet_remove_listener()` and `monero_wallet_remove_listeners()`, could leave it in the wallet and untracked, so that `monero_wallet_listener_free()` didn't unregister it and a sync called into freed memory, and a second wallet accepted it. The handle now says what the wallet has. An add during a removal registers the listener again, and the removal keeps the events of a listener that was added again.
+* The documentation of the packages said that the Linux libraries need libstdc++ 3.4.29 (GCC 11). Since 0.4.0-alpha.1, which builds with
+  `_GLIBCXX_ASSERTIONS`, they need 3.4.30 (GCC 12), so Red Hat Enterprise Linux 9 and the systems built from it, with GCC 11, can't load them. The `.deb`
+  said `libstdc++6 (>= 12)` already.
+* The Prefab package of the Android archive could not be used: Gradle stopped the native build of every app that linked it, with "Library is a shared library
+  with a statically linked STL and cannot be used with any library using the STL", so `find_package(monero_c)` failed. Its metadata says `"stl": "none"`
+  now, as the documentation of Prefab asks for a library whose C++ library is not part of its interface. The archive was not checked in an app before, and
+  the one of 0.4.0-alpha.1 has the old metadata. An app that only loads the libraries with `System.loadLibrary("monero_c")` is not affected.
 
 ### Changed
 
+* **Breaking:** there is no library for macOS on Intel. Homebrew no longer makes bottles for Intel, so the Intel runner built formulae from source and its jobs
+  were slow and failed. The archive `mac-x86_64`, the Dart target, the NuGet runtime `osx-x64` and the JAR folder `darwin-x86-64` are gone, and the XCFramework
+  has no macOS slice (see below). The iOS simulator slice still has x86_64 and arm64, built on an Apple silicon runner. Build the library
+  from source for an Intel Mac, as the README says.
+* **Breaking:** the library is `libmonero-c`, with a hyphen, as the Debian and RPM packages already were: `libmonero-c.so` (soname `libmonero-c.so.0.4`),
+  `libmonero-c.dylib`, `libmonero-c.dll`, `libmonero-c.a` and `libmonero-c.framework`. The CMake targets (`monero_c`, `monero_c::monero_c`), `find_package(monero_c)`,
+  `monero_c.pc`, the header folder `monero_c/` and the Prefab module keep their names. A program links it with `-lmonero-c`, and `pkg-config --libs monero_c`
+  says so. The name to load follows the file: `DllImport("monero-c")` in .NET, `System.loadLibrary("monero-c")` on Android and `Native.load("monero-c", ...)` with
+  JNA. The Windows DLL of the NuGet package and of the JAR is `monero-c.dll`. The entries of this changelog about the older releases keep the old name.
+* The macOS library links no libusb. It used none of it, since monero-project is built without Trezor there, but it loaded `libusb-1.0.0.dylib` from its
+  own folder (`@loader_path`). Flutter makes a framework of each dylib of a code asset, so that file was not where the library looked. The macOS archives, the JAR and the NuGet package have `libmonero_c.dylib` only, and the
+  macOS and Android archives have no libusb source archive. Linux still links libusb and ships it next to the library.
+* **Breaking:** the XCFramework has slices for iOS only: a static `libmonero_c.a` for the device (arm64) and one for the simulator (arm64 and x86_64). It has no
+  macOS slice any more, because `xcodebuild` does not make an XCFramework of a dynamic library and static ones. A Mac program uses the `mac-arm64` archive or the
+  NuGet package. The iOS libraries have monero-cpp, monero-project and the dependencies inside, and are built without Trezor and Ledger. `monero_native` does not support iOS yet.
+* The NuGet package has the libraries of Android and iOS: `android-arm64` and `android-x64` (the `.so` of the Android archive), and `ios-arm64`, `iossimulator-arm64`
+  and `iossimulator-x64`, static archives that the package gives to .NET for iOS with a `NativeReference` (`build/Monero.Native.targets`). None of them has run in
+  an app yet, and the iOS ones need `DllImport("monero_c")` to be resolved to the program itself: see the README of the package.
+* The NuGet package has the libraries for musl, the C library of Alpine Linux (`linux-musl-x64` and `linux-musl-arm64`, built on Alpine 3.22 by
+  `packaging/musl/build.sh`), and for 32-bit ARM with hardware floating point (`linux-arm`: ARMv7-A, Debian armhf and Raspberry Pi OS 32-bit on a Pi 2 or newer, cross-compiled
+  by `packaging/armhf/build.sh`). Each has libusb next to it, as the glibc ones. The musl libraries are tested with the C unit tests and the managed tests on Alpine, the
+  ARM32 one with the C unit tests in qemu-user, as no runner of GitHub runs 32-bit ARM code. They are not in the archives of the release, the Dart package or the JAR yet.
+* The release has the `.rpm` packages for Fedora and AlmaLinux 10, next to the `.deb` ones. A prerelease has a `-` in the file name where the package has
+  a `~`, because GitHub changes that character. They need libstdc++ 3.4.30, so they don't install on Red Hat Enterprise Linux 9.
+* The library of Linux has a version in its soname: `libmonero_c.so.0.4` for the ABI 0.4, which is the major version once there is one and `0.<minor>`
+  before, as `find_package()` matches it. `cmake --install` puts the real file `libmonero_c.so.0.4.0` and the symlinks in the prefix. A program that
+  links the library asks for the soname. `-DMONERO_C_VERSIONED_SONAME=OFF` leaves it out. The archives of the release, the NuGet package, the Dart package and the
+  JAR have the library as `libmonero_c.so`, which they load by its name or by its path, and the Android library has no version in its name.
+* The `.deb` and the `.rpm` are two packages each: the runtime package, `libmonero-c0.4` for Debian, named after the soname, and `monero-c` for Fedora, has the
+  library and the licenses, and the development package, `libmonero-c-dev` and `monero-c-devel`, has the headers, `libmonero_c.so`, the CMake files
+  and `monero_c.pc`, and needs the runtime package of the same version. The CI installs the `.deb` packages on Debian 12 and Ubuntu 22.04 and 24.04, as it
+  does with the `.rpm` ones on Fedora and AlmaLinux. The file names of the release changed: `libmonero-c0.4_<version>_amd64.deb`, `libmonero-c-dev_<version>_amd64.deb`
+  and the same for `arm64`, `monero-c-<version>-1.x86_64.rpm` and `monero-c-devel-<version>-1.x86_64.rpm`, and the same for `aarch64`.
 * `monero_wallet_open()` takes the permission of the group and the others away from the wallet file and its `.keys` file when they have it and belong to
   the user that opens the wallet, so a wallet that was made with a looser umask, or by another program, is for its owner after the first open. A mode
   0644 becomes 0600, and the owner bits stay as they are. The open doesn't fail if the mode can't be changed, and a wallet that doesn't open is left as it was.

@@ -1,5 +1,5 @@
 # checks that the shared library exports the functions in monero_c.symbols and nothing else
-# usage: cmake -DLIBRARY=libmonero_c.so -DEXPECTED=monero_c.symbols [-DNM=nm] -P check_symbols.cmake
+# usage: cmake -DLIBRARY=libmonero-c.so -DEXPECTED=monero_c.symbols [-DNM=nm] -P check_symbols.cmake
 # On ELF it reads every defined dynamic symbol with nm -D. On macOS, for a .dylib, it reads the external symbols with nm -gU,
 # which have an underscore in front. Any symbol other than a listed C ABI function fails. Set NM for a library of another architecture.
 

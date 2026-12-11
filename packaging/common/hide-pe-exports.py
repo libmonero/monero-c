@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keeps in the export table of a Windows DLL only the names of a list, and rewrites the DLL in place.
 
-    hide-pe-exports.py libmonero_c.dll monero_c.symbols
+    hide-pe-exports.py libmonero-c.dll monero_c.symbols
 
 Boost marks templates of Boost.Serialization with __declspec(dllexport) (BOOST_SYMBOL_EXPORT of boost/config/compiler/gcc.hpp, which has no
 #ifndef), so the linker exports them from the DLL beside the functions of the C ABI, and a .def file doesn't take them away: it adds to what the

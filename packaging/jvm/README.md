@@ -1,6 +1,6 @@
 # monero-native-jvm
 
-The native runtime package of monero-c for the JVM. It holds `libmonero_c` and the libusb that it needs for each supported platform, as resources of a JAR, and no classes. A binding for Kotlin or Java loads the library from it, with JNA, with the foreign function API of Java 22 or with a JNI bridge of its own.
+The native runtime package of monero-c for the JVM. It holds `libmonero-c` for each supported platform, with the libusb that it needs on Linux and Windows, as resources of a JAR, and no classes. A binding for Kotlin or Java loads the library from it, with JNA, with the foreign function API of Java 22 or with a JNI bridge of its own.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -8,15 +8,14 @@ This is an alpha version. The C API can still change between versions.
 
 | Folder in the JAR | System | Library tested on | Needs |
 | --- | --- | --- | --- |
-| `linux-x86-64` | Linux, x86-64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.29 (GCC 11) or newer |
-| `linux-aarch64` | Linux, ARM64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.29 (GCC 11) or newer |
-| `darwin-x86-64` | macOS, Intel | macOS 15 | macOS 11.0 or newer |
+| `linux-x86-64` | Linux, x86-64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
+| `linux-aarch64` | Linux, ARM64 | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
 | `darwin-aarch64` | macOS, Apple silicon | macOS 15 | macOS 11.0 or newer |
 | `win32-x86-64` | Windows, x64 | GitHub `windows-latest` | Windows 8 or newer |
 
-The libraries are those of the NuGet package, which CI runs on these systems. It also loads the library from the JAR itself on each of the five folders, with the foreign function API. The folders are named as `Platform.RESOURCE_PREFIX` of [JNA](https://github.com/java-native-access/jna). Not supported: older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems and Windows ARM64. For Android use [monero-native-android](../android/README.md).
+The libraries are those of the NuGet package, which CI runs on these systems. It also loads the library from the JAR itself on each of the four folders, with the foreign function API and with [JNA](https://github.com/java-native-access/jna). The folders are named as `Platform.RESOURCE_PREFIX` of JNA, and the JNA test fails when the folder of its prefix is not in the JAR. Not supported: older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems and Windows ARM64. For Android use [monero-native-android](../android/README.md).
 
-Each folder has the same files as `runtimes/<rid>/native/` of the `Monero.Native` NuGet package: `libmonero_c.so` and `libusb-1.0.so.0` on Linux, `libmonero_c.dylib` and `libusb-1.0.0.dylib` on macOS, `monero_c.dll` and `libusb-1.0.dll` on Windows.
+Each folder has the same files as `runtimes/<rid>/native/` of the `Monero.Native` NuGet package: `libmonero-c.so` and `libusb-1.0.so.0` on Linux, `libmonero-c.dylib` on macOS, `monero-c.dll` and `libusb-1.0.dll` on Windows.
 
 ## Use
 
@@ -30,7 +29,7 @@ dependencies {
 
 Its coordinates, for when it is on a registry, are `io.github.libmonero:monero-native-jvm:<version>`.
 
-A JVM loads a library from a file, so a program extracts the files of its platform from the JAR into one directory and loads `libmonero_c` from there. Extract all of them: `libmonero_c` finds libusb next to itself (`$ORIGIN` on Linux, `@loader_path` on macOS). JNA extracts only the library that it loads, so extract the folder yourself and point `jna.library.path` at it. [`smoke/Smoke.java`](smoke/Smoke.java) does it with the foreign function API and reads the ABI version of the library. It is the check of the CI, and a reference for a loader.
+A JVM loads a library from a file, so a program extracts the files of its platform from the JAR into one directory and loads `libmonero-c` from there. Extract all of them: `libmonero-c` finds libusb next to itself on Linux (`$ORIGIN`). The macOS library links no libusb. JNA extracts only the library that it loads, so extract the folder yourself and point `jna.library.path` at it. [`smoke/Smoke.java`](smoke/Smoke.java) does it with the foreign function API and [`smoke/JnaSmoke.java`](smoke/JnaSmoke.java) with JNA, and both read the ABI version of the library. They are the check of the CI, and a reference for a loader.
 
 ## Notes for callers
 
@@ -45,7 +44,7 @@ A JVM loads a library from a file, so a program extracts the files of its platfo
 
 ## Build
 
-CI makes the JAR after the desktop libraries, and the release workflow adds it to the draft release. To make it by hand, stage the libraries of each platform as `jvm.yml` does (the library and libusb in one folder), then:
+CI makes the JAR after the desktop libraries, and the release workflow adds it to the draft release. To make it by hand, stage the libraries of each platform as `jvm.yml` does (the library, and libusb on Linux and Windows, in one folder), then:
 
 ```sh
 packaging/jvm/build-jar.sh <version> packaging/jvm/packages \
@@ -59,4 +58,4 @@ The version is the one of [`Version.props`](../dotnet-core/Version.props), and t
 
 ## Licenses
 
-monero-c is MIT licensed. The JAR includes the licenses of the native code it contains in `META-INF/monero-native/`, listed in `THIRD-PARTY-NOTICES.md`. libusb is LGPL-2.1 and ships as a separate shared library next to `libmonero_c`, with its source archive in `META-INF/monero-native/licenses/source/`.
+monero-c is MIT licensed. The JAR includes the licenses of the native code it contains in `META-INF/monero-native/`, listed in `THIRD-PARTY-NOTICES.md`. On Linux and Windows, libusb is LGPL-2.1 and ships as a separate shared library next to `libmonero-c`, with its source archive in `META-INF/monero-native/licenses/source/`.

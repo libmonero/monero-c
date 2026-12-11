@@ -40,11 +40,15 @@ jobs:
             arch: linux-x86_64
             cpu: x86_64
             march: x86-64
+            filearch: x86-64
+            glibc_floor: GLIBC_2.34
           - os: ubuntu-24.04-arm
             container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
             arch: linux-arm64
             cpu: arm64
             march: armv8-a
+            filearch: aarch64
+            glibc_floor: GLIBC_2.34
 
     steps:
       # actions/cache compresses with zstd when the job has it, and with gzip when it does not, and it looks a cache up by the compression that
@@ -88,15 +92,17 @@ jobs:
           # record versions of the distro libraries that get statically linked into the shipped binary
           dpkg -s libsodium-dev libprotobuf-dev | grep -E '^(Package|Version)' | bin/job_summary.sh "apt libraries"
 
+      # the symbols file and the table of the argument tests are written from the headers, so a function that is added or changed is in both. It reads
+      # the repository only, so it runs before the build, on one of the two architectures
+      - name: Check the argument table
+        if: matrix.arch == 'linux-x86_64'
+        run: python3 tests/c/generator/generate_argument_tests.py --check
+
       - name: Restore ccache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-ccache
         with:
           path: /root/.ccache
           key: ccache-${{ matrix.arch }}
-
-      # the statistics are kept in the cache directory, so reset them to see what this run did
-      - name: Reset ccache statistics
-        run: ccache --zero-stats
 
       - name: Install OpenSSL 3.5.10 (static)
         run: |
@@ -205,7 +211,10 @@ jobs:
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
           cmake -DSTATIC=ON -DBUILD_64=ON -DARCH="$MARCH" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
-          make -j3 wallet cryptonote_protocol
+          # libp2p, which cryptonote_protocol links and nothing in the wallet uses, is left out: the objects of
+          # cryptonote_protocol first and then its library, without the targets that it depends on
+          make -j3 wallet obj_cryptonote_protocol
+          make cryptonote_protocol/fast
           cd ../../../../../../
 
       - name: Build monero-cpp
@@ -223,7 +232,7 @@ jobs:
           mkdir -p build
           cd build
           # shellcheck disable=SC2086
-          cmake -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
+          cmake -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE ..
           grep -Fxq 'MONERO_C_LIBUSB_SHARED_LIBRARY:FILEPATH=/usr/local/lib/libusb-1.0.so' CMakeCache.txt
           cmake --build . -j3
           cd ..
@@ -249,10 +258,47 @@ jobs:
           cp /usr/share/doc/libsodium-dev/copyright dist/licenses/libsodium-ISC.txt
           cp /usr/share/doc/libprotobuf-dev/copyright dist/licenses/protobuf-BSD-3-Clause.txt
           cp /usr/share/doc/libevent-dev/copyright dist/licenses/libevent-BSD-3-Clause.txt
-          cp build/libmonero_c.so dist/
+          cp build/libmonero-c.so dist/
           cp -L /usr/local/lib/libusb-1.0.so.0 dist/
           cp build/tests/c/unit/monero_c_utils_unit_tests build/tests/c/unit/monero_c_daemon_unit_tests build/tests/c/integration/monero_c_daemon_integration_tests dist/
           cp build/tests/c/unit/monero_c_wallet_unit_tests build/tests/c/unit/monero_c_wallet_keys_unit_tests build/tests/c/unit/monero_c_wallet_offline_unit_tests build/tests/c/unit/monero_c_wallet_multisig_unit_tests build/tests/c/unit/monero_c_rpc_connection_unit_tests build/tests/c/unit/monero_c_abi_unit_tests build/tests/c/unit/monero_c_arguments_unit_tests build/tests/c/unit/monero_c_fuzz_unit_tests build/tests/c/unit/monero_c_threads_unit_tests build/tests/c/unit/monero_c_cpp_unit_tests build/tests/c/integration/monero_c_wallet_integration_tests dist/
+
+      # 2.34 is the release that moved the pthread and dl functions into libc.so.6. A newer version means that a library of the build calls something newer, as unbound did with arc4random
+      - name: Check the runtime dependencies
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.filearch }}
+          GLIBC_FLOOR: ${{ matrix.glibc_floor }}
+        run: |
+          # the job runs in a container, where github.workspace is not the path of the workspace
+          export LD_LIBRARY_PATH="$PWD/dist"
+          file dist/libmonero-c.so | grep -q "$EXPECTED_ARCH" || { echo "wrong architecture: $(file dist/libmonero-c.so)"; exit 1; }
+          for library in libmonero-c.so libusb-1.0.so.0; do
+            floor=$(objdump -T "dist/$library" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+            echo "$library glibc floor: $floor"
+            test -n "$floor" || { echo "could not determine the glibc floor of $library"; exit 1; }
+            test "$(printf '%s\n%s\n' "$GLIBC_FLOOR" "$floor" | sort -V | tail -1)" = "$GLIBC_FLOOR" || { echo "the glibc floor of $library is $floor, above $GLIBC_FLOOR"; exit 1; }
+          done
+          ldd_out=$(ldd dist/libmonero-c.so)
+          echo "$ldd_out"
+          unexpected=$(echo "$ldd_out" | awk '/=>/ {print $1} /^\// {name=$1; sub(".*/", "", name); print name}' | grep -Ev '^(linux-vdso\.so\.[0-9]+|libc\.so(\.[0-9]+)*|libm\.so(\.[0-9]+)*|libstdc\+\+\.so(\.[0-9]+)*|libgcc_s\.so(\.[0-9]+)*|libpthread\.so(\.[0-9]+)*|librt\.so(\.[0-9]+)*|libdl\.so(\.[0-9]+)*|ld-linux[^ ]*|libusb-1\.0\.so\.0|libudev\.so\.1)$' || true)
+          if [ -n "$unexpected" ]; then
+            echo "unexpected non-system runtime dependencies:"
+            echo "$unexpected"
+            exit 1
+          fi
+          printf '%s\n' "$ldd_out" | grep -q 'libusb-1.0.so.0 =>' || { echo "libusb is not dynamically linked"; exit 1; }
+
+      - name: Check the exported symbols
+        shell: bash
+        run: cmake -DLIBRARY=dist/libmonero-c.so -DEXPECTED=tests/c/abi/monero_c.symbols -P tests/c/abi/check_symbols.cmake
+
+      # the segments, the dynamic section, and how many functions of each kind (the C ABI, C++, C) have a stack protector and a landing pad of the
+      # branch protection, which the build of 0.3.0 had in the ones of monero-project and Boost and in none of the others. It reads the symbols
+      # of the library of the build, which the archives don't have, since they are stripped
+      - name: Check the hardening of the library
+        shell: bash
+        run: tests/c/abi/check_elf_hardening.sh dist/libmonero-c.so
 
       - name: Upload the Linux build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -262,10 +308,19 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Strip the library for the Debian package
-        run: strip --strip-unneeded build/libmonero_c.so
+      # the packages have the soname of the ABI, libmonero-c.so.0.4, and the files above don't: they are staged and run by the name libmonero-c.so.
+      # Only the library is linked again, with the soname, and nothing is compiled
+      - name: Link the library with the soname of the packages
+        run: |
+          cmake -DMONERO_C_VERSIONED_SONAME=ON build
+          cmake --build build --target monero_c
+          find build -maxdepth 1 -name 'libmonero-c.so*' -printf '%M %p -> %l\n'
+          readelf -d build/libmonero-c.so | grep -E 'Library soname: \[libmonero-c\.so\.[0-9.]+\]'
 
-      # the install rules: a program finds the installed library with CMake and with pkg-config, and the .deb has the library and what it needs.
+      - name: Strip the library for the packages
+        run: strip --strip-unneeded "$(readlink -f build/libmonero-c.so)"
+
+      # the install rules: a program finds the installed library with CMake and with pkg-config, and the .deb packages have the library and what it needs.
       # Only the paths of the install change, so the build is not compiled again
       # bash: the container job runs a step with sh (dash) otherwise, which has no <<<
       - name: Install the library and use it
@@ -282,22 +337,56 @@ jobs:
           cc packaging/cmake/test/main.c "${pkg_config_args[@]}" -Wl,-rpath,"$PWD/install-test/lib/$multiarch" -o consumer-pc
           ./consumer-pc "$abi"
 
-      - name: Make the .deb package
+      # two packages: the runtime one, named after the soname of the library, and the development one, which needs the first of the same version
+      - name: Make the .deb packages
         run: |
           (cd build && cpack -G DEB)
-          deb=$(ls build/monero-c_*.deb)
-          dpkg-deb -I "$deb"
-          dpkg-deb -c "$deb"
-          # GitHub changes the ~ of a file name, and the checksums of the release list the name that the file has here
-          version=$(dpkg-deb -f "$deb" Version | tr '~' '-')
           mkdir -p deb
-          cp "$deb" "deb/monero-c_${version}_$(dpkg --print-architecture).deb"
+          for deb in build/libmonero-c*.deb; do
+            dpkg-deb -I "$deb"
+            dpkg-deb -c "$deb"
+            # GitHub changes the ~ of a file name, and the checksums of the release list the name that the file has here
+            version=$(dpkg-deb -f "$deb" Version | tr '~' '-')
+            cp "$deb" "deb/$(dpkg-deb -f "$deb" Package)_${version}_$(dpkg --print-architecture).deb"
+          done
+          test "$(find deb -type f | wc -l)" -eq 2
 
-      - name: Upload the .deb package
+      - name: Upload the .deb packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monero-native-deb-${{ matrix.cpu }}
           path: deb/
+          if-no-files-found: error
+          retention-days: 1
+
+      # the same install rules for the .rpm packages, which test-packages.yml installs on Fedora and on AlmaLinux. Fedora and the systems of Red Hat put the libraries
+      # of 64 bits in lib64, and not in lib/<multiarch> as Debian does. The dependencies of the package are the ones of the library, which
+      # rpmbuild reads from it. Nothing after this step reads the install paths of the build
+      - name: Make the .rpm package
+        timeout-minutes: 20
+        run: |
+          for attempt in 1 2 3; do
+            timeout 900 apt-get install -y --no-install-recommends rpm && break
+            [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
+            echo "apt failed, a new try in 20 seconds"; sleep 20
+          done
+          cmake -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib64 build
+          (cd build && cpack -G RPM)
+          mkdir -p rpm
+          for package in build/monero-c*.rpm; do
+            rpm -qpi "$package"
+            rpm -qpl "$package"
+            # GitHub changes the ~ of a file name, and the checksums of the release list the name that the file has here
+            version=$(rpm -qp --queryformat '%{VERSION}' "$package" | tr '~' '-')
+            cp "$package" "rpm/$(rpm -qp --queryformat '%{NAME}' "$package")-${version}-$(rpm -qp --queryformat '%{RELEASE}.%{ARCH}' "$package").rpm"
+          done
+          test "$(find rpm -type f | wc -l)" -eq 2
+
+      - name: Upload the .rpm packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monero-native-rpm-${{ matrix.cpu }}
+          path: rpm/
           if-no-files-found: error
           retention-days: 1
 
@@ -308,14 +397,14 @@ jobs:
         run: |
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -S . -B build-coverage -DBUILD_TESTS=ON -DENABLE_COVERAGE=ON -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE
+          cmake -S . -B build-coverage -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DENABLE_COVERAGE=ON -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE
           cmake --build build-coverage -j3
 
       - name: Stage the coverage build
         if: env.INSTRUMENTED == 'true'
         run: |
           mkdir stage-coverage
-          find build-coverage -type f \( -name '*.gcno' -o -name libmonero_c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-coverage/ \;
+          find build-coverage -type f \( -name '*.gcno' -o -name libmonero-c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-coverage/ \;
 
       - name: Upload the coverage build
         if: env.INSTRUMENTED == 'true'
@@ -333,7 +422,7 @@ jobs:
           flags="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -S . -B build-sanitizers -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
+          cmake -S . -B build-sanitizers -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined"
           cmake --build build-sanitizers -j3
@@ -342,7 +431,7 @@ jobs:
         if: env.INSTRUMENTED == 'true'
         run: |
           mkdir stage-sanitizers
-          find build-sanitizers -type f \( -name libmonero_c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-sanitizers/ \;
+          find build-sanitizers -type f \( -name libmonero-c.so -o -name 'monero_c_*_unit_tests' -o -name 'monero_c_*_integration_tests' \) ! -name monero_c_static_unit_tests -exec cp --parents {} stage-sanitizers/ \;
 
       - name: Upload the sanitizers build
         if: env.INSTRUMENTED == 'true'
@@ -359,7 +448,7 @@ jobs:
           flags="-fsanitize=thread -fno-omit-frame-pointer -fno-sanitize-recover=thread"
           # CMAKE_CCACHE contains multiple CMake arguments.
           # shellcheck disable=SC2086
-          cmake -S . -B build-tsan -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
+          cmake -S . -B build-tsan -DBUILD_TESTS=ON -DMONERO_C_VERSIONED_SONAME=OFF -DCMAKE_BUILD_TYPE=Debug -DBOOST_ROOT=/usr/local -DBoost_NO_SYSTEM_PATHS=ON $CMAKE_CCACHE \
             "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" \
             "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread" "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=thread"
           cmake --build build-tsan -j3
@@ -368,7 +457,7 @@ jobs:
         if: env.INSTRUMENTED == 'true'
         run: |
           mkdir stage-tsan
-          find build-tsan -type f \( -name libmonero_c.so -o -name monero_c_threads_unit_tests \) -exec cp --parents {} stage-tsan/ \;
+          find build-tsan -type f \( -name libmonero-c.so -o -name monero_c_threads_unit_tests \) -exec cp --parents {} stage-tsan/ \;
 
       - name: Upload the ThreadSanitizer build
         if: env.INSTRUMENTED == 'true'

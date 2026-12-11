@@ -9,7 +9,7 @@ Install the dependencies of [Building monero-c from source](../README.md#buildin
 ```sh
 BUILD_DIR=build-dotnet ./bin/build_libmonero_c.sh -DBUILD_TESTS=ON -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_LIBUSB_SHARED_LIBRARY=/usr/local/lib/libusb-1.0.so
 mkdir -p packaging/dotnet-core/runtimes/linux-x64/native packaging/dotnet-core/packages
-cp build-dotnet/libmonero_c.so /usr/local/lib/libusb-1.0.so.0 packaging/dotnet-core/runtimes/linux-x64/native/
+cp build-dotnet/libmonero-c.so /usr/local/lib/libusb-1.0.so.0 packaging/dotnet-core/runtimes/linux-x64/native/
 dotnet pack packaging/dotnet-core/monero.pkgproj --configuration Release
 MONERO_C_BUILD_DIR="$PWD/build-dotnet" dotnet test monero-c.sln --configuration Release -p:MoneroCSkipNative=true
 ```
@@ -22,7 +22,7 @@ Unit tests need no daemon. The integration test loads the package and calls `mon
 
 ## Package contents
 
-CI packages `linux-x64`, `linux-arm64`, `win-x64`, `osx-x64` and `osx-arm64`, and runs the managed tests on that package on Ubuntu 22.04, Ubuntu 24.04 and Debian 12 (x64 and arm64), Windows x64 and both macOS architectures. The [package README](../packaging/dotnet-core/README.md) lists the minimum version of each platform. Dependencies are linked statically except libusb, which is bundled as a shared library with its LGPL license and source archive. The Windows build disables Trezor support, so `monero_c.dll` does not import libusb. libusb is built with `--disable-udev`, so it does not need `libudev`.
+CI packages `linux-x64`, `linux-arm64`, `linux-arm`, `linux-musl-x64`, `linux-musl-arm64`, `win-x64`, `osx-arm64`, `android-arm64`, `android-x64`, `ios-arm64`, `iossimulator-arm64` and `iossimulator-x64`, and runs the managed tests on that package on Ubuntu 22.04, Ubuntu 24.04, Debian 12 and Alpine (x64 and arm64), Windows x64 and macOS on Apple silicon. The runtime identifiers of Android and iOS are not run, and neither is `linux-arm`, which has no runner: its C unit tests run in qemu-user in the build. The [package README](../packaging/dotnet-core/README.md) lists the minimum version of each platform. Dependencies are linked statically except libusb on Linux, which is bundled as a shared library with its LGPL license and source archive. The Windows and macOS builds disable Trezor support, so `monero-c.dll` and `libmonero-c.dylib` do not import libusb, and the macOS package has no libusb at all. libusb is built with `--disable-udev`, so it does not need `libudev`.
 
 For native CMake support in Rider, open the repository's [`CMakeLists.txt`](../CMakeLists.txt).
 

@@ -79,7 +79,7 @@ jobs:
       - name: Pack the libraries of each platform
         run: |
           mkdir -p release
-          for platform in linux-x86_64 linux-arm64 mac-x86_64 mac-arm64 windows android-arm64 android-x86_64; do
+          for platform in linux-x86_64 linux-arm64 mac-arm64 windows android-arm64 android-x86_64; do
             # only the Linux build collects the notices, and they cover the components of every platform, as the NuGet package has them
             bash packaging/common/pack-archive.sh "$VERSION" "$platform" "artifacts/monero-c-$platform" artifacts/monero-c-linux-x86_64/licenses release
           done

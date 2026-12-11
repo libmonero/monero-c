@@ -1,4 +1,4 @@
-# The configuration of lychee, which .github/workflows/links.yml runs on the links of the docs, the header of the C API and the READMEs
+# The configuration of lychee, which .github/workflows/checks.yml runs on the links of the docs, the header of the C API and the READMEs
 
 # only the links to the web
 scheme = ["https", "http"]

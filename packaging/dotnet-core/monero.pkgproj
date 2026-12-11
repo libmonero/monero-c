@@ -30,16 +30,27 @@
     <Content Include="../common/THIRD-PARTY-NOTICES.md" PackagePath="" />
     <Content Include="README.md" PackagePath="" />
     <Content Include="../common/licenses/**/*" PackagePath="licenses/%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Include="runtimes/win-x64/native/monero_c.dll" PackagePath="runtimes/win-x64/native/" Condition="Exists('runtimes/win-x64/native/monero_c.dll')" />
+    <Content Include="runtimes/win-x64/native/monero-c.dll" PackagePath="runtimes/win-x64/native/" Condition="Exists('runtimes/win-x64/native/monero-c.dll')" />
     <Content Include="runtimes/win-x64/native/libusb-1.0.dll" PackagePath="runtimes/win-x64/native/" Condition="Exists('runtimes/win-x64/native/libusb-1.0.dll')" />
-    <Content Include="runtimes/linux-x64/native/libmonero_c.so" PackagePath="runtimes/linux-x64/native/" Condition="Exists('runtimes/linux-x64/native/libmonero_c.so')" />
+    <Content Include="runtimes/linux-x64/native/libmonero-c.so" PackagePath="runtimes/linux-x64/native/" Condition="Exists('runtimes/linux-x64/native/libmonero-c.so')" />
     <Content Include="runtimes/linux-x64/native/libusb-1.0.so.0" PackagePath="runtimes/linux-x64/native/" Condition="Exists('runtimes/linux-x64/native/libusb-1.0.so.0')" />
-    <Content Include="runtimes/linux-arm64/native/libmonero_c.so" PackagePath="runtimes/linux-arm64/native/" Condition="Exists('runtimes/linux-arm64/native/libmonero_c.so')" />
+    <Content Include="runtimes/linux-arm64/native/libmonero-c.so" PackagePath="runtimes/linux-arm64/native/" Condition="Exists('runtimes/linux-arm64/native/libmonero-c.so')" />
     <Content Include="runtimes/linux-arm64/native/libusb-1.0.so.0" PackagePath="runtimes/linux-arm64/native/" Condition="Exists('runtimes/linux-arm64/native/libusb-1.0.so.0')" />
-    <Content Include="runtimes/osx-x64/native/libmonero_c.dylib" PackagePath="runtimes/osx-x64/native/" Condition="Exists('runtimes/osx-x64/native/libmonero_c.dylib')" />
-    <Content Include="runtimes/osx-x64/native/libusb-1.0.0.dylib" PackagePath="runtimes/osx-x64/native/" Condition="Exists('runtimes/osx-x64/native/libusb-1.0.0.dylib')" />
-    <Content Include="runtimes/osx-arm64/native/libmonero_c.dylib" PackagePath="runtimes/osx-arm64/native/" Condition="Exists('runtimes/osx-arm64/native/libmonero_c.dylib')" />
-    <Content Include="runtimes/osx-arm64/native/libusb-1.0.0.dylib" PackagePath="runtimes/osx-arm64/native/" Condition="Exists('runtimes/osx-arm64/native/libusb-1.0.0.dylib')" />
+    <Content Include="runtimes/linux-arm/native/libmonero-c.so" PackagePath="runtimes/linux-arm/native/" Condition="Exists('runtimes/linux-arm/native/libmonero-c.so')" />
+    <Content Include="runtimes/linux-arm/native/libusb-1.0.so.0" PackagePath="runtimes/linux-arm/native/" Condition="Exists('runtimes/linux-arm/native/libusb-1.0.so.0')" />
+    <Content Include="runtimes/linux-musl-x64/native/libmonero-c.so" PackagePath="runtimes/linux-musl-x64/native/" Condition="Exists('runtimes/linux-musl-x64/native/libmonero-c.so')" />
+    <Content Include="runtimes/linux-musl-x64/native/libusb-1.0.so.0" PackagePath="runtimes/linux-musl-x64/native/" Condition="Exists('runtimes/linux-musl-x64/native/libusb-1.0.so.0')" />
+    <Content Include="runtimes/linux-musl-arm64/native/libmonero-c.so" PackagePath="runtimes/linux-musl-arm64/native/" Condition="Exists('runtimes/linux-musl-arm64/native/libmonero-c.so')" />
+    <Content Include="runtimes/linux-musl-arm64/native/libusb-1.0.so.0" PackagePath="runtimes/linux-musl-arm64/native/" Condition="Exists('runtimes/linux-musl-arm64/native/libusb-1.0.so.0')" />
+    <Content Include="runtimes/osx-arm64/native/libmonero-c.dylib" PackagePath="runtimes/osx-arm64/native/" Condition="Exists('runtimes/osx-arm64/native/libmonero-c.dylib')" />
+    <Content Include="runtimes/android-arm64/native/libmonero-c.so" PackagePath="runtimes/android-arm64/native/" Condition="Exists('runtimes/android-arm64/native/libmonero-c.so')" />
+    <Content Include="runtimes/android-x64/native/libmonero-c.so" PackagePath="runtimes/android-x64/native/" Condition="Exists('runtimes/android-x64/native/libmonero-c.so')" />
+    <Content Include="runtimes/ios-arm64/native/libmonero-c.a" PackagePath="runtimes/ios-arm64/native/" Condition="Exists('runtimes/ios-arm64/native/libmonero-c.a')" />
+    <Content Include="runtimes/iossimulator-arm64/native/libmonero-c.a" PackagePath="runtimes/iossimulator-arm64/native/" Condition="Exists('runtimes/iossimulator-arm64/native/libmonero-c.a')" />
+    <Content Include="runtimes/iossimulator-x64/native/libmonero-c.a" PackagePath="runtimes/iossimulator-x64/native/" Condition="Exists('runtimes/iossimulator-x64/native/libmonero-c.a')" />
+    <!-- the static libraries of iOS are linked into the app by a NativeReference, for the apps that use the package and for the ones that use a package that uses it -->
+    <Content Include="targets/Monero.Native.targets" PackagePath="build/" />
+    <Content Include="targets/Monero.Native.targets" PackagePath="buildTransitive/" />
   </ItemGroup>
 
 </Project>

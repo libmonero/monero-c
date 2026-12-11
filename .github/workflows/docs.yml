@@ -1,7 +1,7 @@
 name: Docs
 
 # Builds the docs: the MkDocs site of docs/mkdocs, with the Doxygen reference in doxygen/ and the coverage report in coverage/. ci.yml calls it on main,
-# after its coverage job, and the site is published to GitHub Pages with the report of that run: every push to main runs CI, so the site is always the
+# after its tests, and the site is published to GitHub Pages with the report of that run: every push to main runs CI, so the site is always the
 # one of the last commit. Pull requests only build it, to see that it still builds. To publish it again, re-run the docs job of the CI run of main.
 on:
   pull_request:

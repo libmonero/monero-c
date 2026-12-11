@@ -39,15 +39,11 @@ what it does.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| CI (`ci.yml`) | every push to `main`, every pull request but the ones of docs only, a tag `v*` | the library for Linux, macOS, Windows and Android, the checks of what it links and exports and of the hardening of the binaries (`library-checks.yml`), the packages, the unit tests on each platform and with the sanitizers, the tests against a regtest node and wallet RPC server, and the coverage; a tag makes the draft of the release, without the tests |
-| Lint workflows (`lint-workflows.yml`) | the pushes and pull requests that change `.github` | actionlint and zizmor |
-| Markdown (`markdown.yml`) | every push to `main`, every pull request | markdownlint on the Markdown files of git, with the rules of `.markdownlint-cli2.jsonc` |
-| Spelling (`spelling.yml`) | every push to `main`, every pull request | codespell on the files of git; the words that are not typos are in `cSpell.words` of `.vscode/settings.json` |
-| Links (`links.yml`) | every Monday, and the pull requests that change `lychee.toml` or `bin/check_links.sh` | lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`) |
-| Pins (`pins.yml`) | every Monday, and the pull requests that change a build, the README or the pins | the versions of the dependencies that are fixed by hand: the files have the same one, and on Monday there is no newer release that is not in `bin/pins_held.txt` |
+| CI (`ci.yml`) | every push to `main`, every pull request but the ones of docs only, a tag `v*` | the library for Linux, macOS, Windows and Android, the checks of what it links and exports and of the hardening of the binaries (steps of the builds), the packages, and the tests: the unit tests on each platform and with the sanitizers (`test-unit.yml`), the tests against a regtest node and wallet RPC server (`test-integration.yml`), the coverage, and the tests of the NuGet package, the JAR, the Dart package, the AAR and the `.deb` and `.rpm` packages (`test-packages.yml`); a tag makes the draft of the release, without the tests of the library |
+| Checks (`checks.yml`) | every push to `main`, every pull request, and every Monday | markdownlint (rules of `.markdownlint-cli2.jsonc`), codespell (the words that are not typos are in `cSpell.words` of `.vscode/settings.json`), actionlint and zizmor, and the pinned versions: the files have the same one. On Monday also lychee on the links to the web of the docs, the header and the READMEs (`lychee.toml`), and there is no newer release of a pin that is not in `bin/pins_held.txt` |
 | Docs (`docs.yml`) | the pull requests that change `docs/`, a header, the README or the Makefile; called by CI on `main` | the strict build of the documentation site and of the Doxygen reference; on `main` it publishes them with the coverage report |
 | Codacy | the end of each run of CI | sends the coverage to Codacy |
-| Cleanup Caches (`cleanup-caches.yml`) | a pull request into `main` that is closed or merged | deletes the caches that the pull request made (see [docs/ci-ccache.md](docs/ci-ccache.md)) |
+| Cleanup Caches (`cleanup-caches.yml`) | every day, and by hand (`dry-run` lists and deletes nothing) | deletes the caches of the pull requests that are closed and of the branches that are gone, with `bin/cleanup_caches.sh` (see [docs/ci-ccache.md](docs/ci-ccache.md)) |
 
 The tests of CI run on the libraries that the builds of the same run made, so they start when the build of their platform ends. The checks are not
 required by GitHub: a maintainer merges a pull request once they pass. The cache of the builds is explained in [docs/ci-ccache.md](docs/ci-ccache.md), and a release in [RELEASING.md](RELEASING.md).
@@ -60,7 +56,7 @@ A function of the library has its parts in more than one place:
    made from the headers by Doxygen), and the implementation. A function returns an error code and keeps the message for
    `monero_last_error()`, as the others do.
 2. **The exports**: the name goes in `tests/c/abi/monero_c.symbols`, the list of what the library exports, and nothing else is exported. The
-   check of the symbols of `library checks` fails otherwise.
+   check of the symbols in the build jobs fails otherwise.
 3. **The table of the arguments**: `python3 tests/c/generator/generate_argument_tests.py` rewrites `tests/c/unit/monero_c_arguments_table.h`,
    with which the unit tests call each function with a NULL in every position. `--check` fails when the table or the list of the exports
    differs from the headers.

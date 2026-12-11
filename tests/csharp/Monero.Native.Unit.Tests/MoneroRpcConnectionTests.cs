@@ -143,39 +143,39 @@ public class MoneroRpcConnectionTests
         return status;
     }
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_create", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_create", CallingConvention = CallingConvention.Cdecl)]
     private static extern int CreateConnectionNative([MarshalAs(UnmanagedType.LPUTF8Str)] string json, out IntPtr connection);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeConnection(IntPtr connection);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_serialize", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_serialize", CallingConvention = CallingConvention.Cdecl)]
     private static extern int SerializeNative(IntPtr connection, out IntPtr json);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_set_credentials", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_set_credentials", CallingConvention = CallingConvention.Cdecl)]
     private static extern int SetCredentials(IntPtr connection, [MarshalAs(UnmanagedType.LPUTF8Str)] string username, [MarshalAs(UnmanagedType.LPUTF8Str)] string password);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_set_attribute", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_set_attribute", CallingConvention = CallingConvention.Cdecl)]
     private static extern int SetAttribute(IntPtr connection, [MarshalAs(UnmanagedType.LPUTF8Str)] string key, [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_get_attribute", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_get_attribute", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetAttributeNative(IntPtr connection, [MarshalAs(UnmanagedType.LPUTF8Str)] string key, out IntPtr value);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_is_onion", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_is_onion", CallingConvention = CallingConvention.Cdecl)]
     private static extern int IsOnionNative(IntPtr connection, out byte value);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_is_i2p", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_is_i2p", CallingConvention = CallingConvention.Cdecl)]
     private static extern int IsI2pNative(IntPtr connection, out byte value);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_is_online", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_is_online", CallingConvention = CallingConvention.Cdecl)]
     private static extern int IsOnlineNative(IntPtr connection, out int status);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_is_authenticated", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_is_authenticated", CallingConvention = CallingConvention.Cdecl)]
     private static extern int IsAuthenticatedNative(IntPtr connection, out int status);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_is_connected", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_is_connected", CallingConvention = CallingConvention.Cdecl)]
     private static extern int IsConnectedNative(IntPtr connection, out int status);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeNative(IntPtr value);
 }

@@ -1,9 +1,9 @@
 name: CI
 
-# The builds are in build-linux.yml, build-macos.yml, build-windows.yml and build-android.yml, called from here, with the checks of what the libraries
-# link and export and the packages of the languages. The tests run on what the builds of the same run made: the library that a build uploads is the one
-# that its tests load, so nothing is compiled twice. A tag v* builds and packages again and ends in a draft release, without the tests, which have
-# passed on main for its commit.
+# The builds are in build-linux.yml, build-macos.yml, build-windows.yml and build-android.yml, called from here, each with the checks of what its library
+# links and exports, and the packages of the languages. The tests run on what the builds of the same run made: the library that a build uploads is the one
+# that its tests load, so nothing is compiled twice. The tests are in test-unit.yml, test-integration.yml and test-packages.yml, called from here. A tag v* builds and
+# packages again and ends in a draft release, without the tests of the library, which have passed on main for its commit.
 on:
   push:
     branches: [ main ]
@@ -24,18 +24,15 @@ on:
       # the checks and the docs, which have workflows of their own
       - 'bin/check_*.sh'
       - 'bin/check_pins.py'
+      - 'bin/cleanup_caches.sh'
       - 'bin/pins_held.txt'
       - 'bin/docs.sh'
       - 'bin/lint_workflows.sh'
+      - '.github/workflows/checks.yml'
       - '.github/workflows/cleanup-caches.yml'
       - '.github/workflows/codacy.yml'
       - '.github/workflows/docs.yml'
-      - '.github/workflows/links.yml'
-      - '.github/workflows/lint-workflows.yml'
-      - '.github/workflows/markdown.yml'
-      - '.github/workflows/pins.yml'
       - '.github/workflows/publish-nuget.yml'
-      - '.github/workflows/spelling.yml'
       - '.github/dependabot.yml'
       - '.github/release-notes.md'
       - '.github/zizmor.yml'
@@ -51,47 +48,56 @@ permissions:
   contents: read
 
 env:
-  UNIT_TESTS: utils daemon wallet wallet_keys wallet_offline wallet_multisig rpc_connection abi arguments fuzz threads cpp
   MONERO_C_FUZZ_SEED: ${{ github.run_id }}
 
 jobs:
   build-linux:
-    # the name of the caller is the first part of the name of the checks of its jobs: "build / linux-x86_64"
-    name: build
+    # the name of the caller is the first part of the name of the checks of its jobs: "build linux / linux-x86_64", and the group that the list of jobs of the
+    # run shows them under
+    name: build linux
     permissions:
       contents: read
       actions: write # build-linux.yml replaces its ccache entries
     uses: ./.github/workflows/build-linux.yml
 
   build-macos:
-    name: build
+    name: build macos
     permissions:
       contents: read
       actions: write # build-macos.yml replaces its ccache entries
     uses: ./.github/workflows/build-macos.yml
 
   build-windows:
-    name: build
+    name: build windows
     permissions:
       contents: read
       actions: write # build-windows.yml replaces its ccache entries
     uses: ./.github/workflows/build-windows.yml
 
   build-android:
-    name: build
+    name: build android
     permissions:
       contents: read
       actions: write # build-android.yml replaces its ccache entries
     uses: ./.github/workflows/build-android.yml
 
-  library-checks:
-    name: library checks
-    needs: [build-linux, build-macos, build-windows, build-android]
-    uses: ./.github/workflows/library-checks.yml
+  build-ios:
+    name: build ios
+    permissions:
+      contents: read
+      actions: write # build-ios.yml replaces its ccache entries
+    uses: ./.github/workflows/build-ios.yml
+
+  build-containers:
+    name: build musl and armhf
+    permissions:
+      contents: read
+      actions: write # build-containers.yml replaces its ccache entries
+    uses: ./.github/workflows/build-containers.yml
 
   package-nuget:
     name: package
-    needs: [build-linux, build-macos, build-windows]
+    needs: [build-linux, build-macos, build-windows, build-android, build-ios, build-containers]
     uses: ./.github/workflows/dotnet.yml
 
   package-android:
@@ -111,377 +117,29 @@ jobs:
 
   package-apple:
     name: package
-    needs: [build-linux, build-macos]
+    needs: [build-linux, build-ios]
     uses: ./.github/workflows/apple.yml
 
-  # The tests that need no daemon: the C unit tests of each platform, the ones of Linux again with the sanitizers, and the managed tests of the NuGet
-  # package. No test runs on a tag, which has no builds with the sanitizers and with coverage
-  test-linux:
-    name: unit tests / ${{ matrix.platform }}
-    needs: build-linux
-    if: github.ref_type != 'tag'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  # The tests are in test-unit.yml, test-integration.yml and test-packages.yml, each after what it runs on: the library of the builds, or the packages.
+  # package-nuget waits for every build
+  unit:
+    name: unit tests
+    needs: [build-linux, build-macos, build-windows]
+    uses: ./.github/workflows/test-unit.yml
 
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: linux-x86_64
-            os: ubuntu-24.04
-          - platform: linux-arm64
-            os: ubuntu-24.04-arm
-
-    steps:
-      - name: Download the Linux build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: monero-c-${{ matrix.platform }}
-          path: artifact
-
-      - name: Install apt packages (runtime libraries)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsodium23 libunbound8
-          ldd_out=$(ldd artifact/libmonero_c.so || true)
-          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
-            echo "$ldd_out"
-            echo "missing runtime libraries above"; exit 1
-          fi
-
-      - name: Run unit tests
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/artifact
-        run: |
-          for test in $UNIT_TESTS; do
-            chmod +x "artifact/monero_c_${test}_unit_tests"
-            "artifact/monero_c_${test}_unit_tests" || exit 1
-          done
-
-  test-macos:
-    name: unit tests / ${{ matrix.platform }}
-    needs: build-macos
-    if: github.ref_type != 'tag'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: mac-arm64
-            os: macos-15
-          - platform: mac-x86_64
-            os: macos-15-intel
-
-    steps:
-      - name: Download the macOS build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: monero-c-${{ matrix.platform }}
-          path: artifact
-
-      - name: Install brew formulae (runtime libraries)
-        run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install libsodium openssl@3 libusb unbound
-          # the library links these Homebrew dylibs, so each one must exist before the tests run
-          for dep in $(otool -L artifact/libmonero_c.dylib | tail -n +2 | awk '{print $1}'); do
-            case "$dep" in
-              @rpath/*|/usr/lib/*|/System/Library/*) ;;
-              @loader_path/*)
-                resolved_dep="artifact/${dep#@loader_path/}"
-                test -e "$resolved_dep" || { echo "missing dependency: $dep ($resolved_dep)"; exit 1; }
-                ;;
-              *) test -e "$dep" || { echo "missing dependency: $dep"; exit 1; } ;;
-            esac
-          done
-
-      - name: Run unit tests
-        env:
-          DYLD_LIBRARY_PATH: ${{ github.workspace }}/artifact
-        run: |
-          for test in $UNIT_TESTS; do
-            chmod +x "artifact/monero_c_${test}_unit_tests"
-            "artifact/monero_c_${test}_unit_tests" || exit 1
-          done
-
-  test-windows:
-    name: unit tests / windows
-    needs: build-windows
-    if: github.ref_type != 'tag'
-    runs-on: windows-latest
-    timeout-minutes: 30
-
-    defaults:
-      run:
-        shell: msys2 {0}
-
-    steps:
-      - name: Download the Windows build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: monero-c-windows
-          path: artifact
-
-      # libmonero_c.dll has its libraries inside, and the C++ unit test also needs the runtime of gcc. Nothing else is installed, so the check below
-      # fails for another MinGW library that the DLL starts to need. The package database is updated, as the build job does: the one of the MSYS2
-      # installer is weeks old, and a package that MSYS2 publishes again under the same name fails its checksum
-      - name: Install MSYS2 and its MINGW64 packages
-        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
-        with:
-          msystem: MINGW64
-          update: true
-          install: >-
-            mingw-w64-x86_64-gcc-libs
-            mingw-w64-x86_64-ntldd
-
-      - name: Check the runtime dependencies
-        run: |
-          # ntldd reports the Windows API sets and some system DLLs as not found, so only the MinGW libraries are checked
-          ntldd_out=$(ntldd -R artifact/libmonero_c.dll || true)
-          if printf '%s\n' "$ntldd_out" | grep -qE '^[[:space:]]*lib[^[:space:]]*\.dll => not found'; then
-            echo "$ntldd_out"
-            echo "missing runtime libraries above"; exit 1
-          fi
-
-      - name: Run unit tests
-        run: |
-          for test in $UNIT_TESTS; do
-            "artifact/monero_c_${test}_unit_tests.exe" || exit 1
-          done
-
-  test-sanitizers:
-    name: unit tests (sanitizers) / linux-x86_64
-    needs: build-linux
-    if: github.ref_type != 'tag'
-    runs-on: ubuntu-24.04
-    # the build was made in this image, at this path, and the sanitizers need the libasan of its compiler
-    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
-    timeout-minutes: 60
-
-    steps:
-      - name: Install apt packages (git and the libraries of the build)
-        timeout-minutes: 15
-        run: |
-          # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
-          # is stopped and made again
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
-          for attempt in 1 2 3; do
-            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates make gcc libtsan2 libzmq3-dev libunbound-dev libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev libudev-dev nettle-dev libevent-dev && break
-            [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
-            echo "apt failed, a new try in 20 seconds"; sleep 20
-          done
-          git config --global --add safe.directory '*'
-
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Download the sanitizers build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: build-sanitizers-linux-x86_64
-          path: .
-
-      - name: Check the runtime dependencies
-        run: |
-          chmod +x build-sanitizers/tests/c/unit/* build-sanitizers/tests/c/integration/*
-          ldd_out=$(ldd build-sanitizers/libmonero_c.so || true)
-          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
-            echo "$ldd_out"
-            echo "missing runtime libraries above"; exit 1
-          fi
-
-      - name: Run unit tests (sanitizers)
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/build-sanitizers
-          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
-          LSAN_OPTIONS: suppressions=tests/c/sanitizers/lsan.supp
-          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: make unit-test TEST_DIR=build-sanitizers
-
-      - name: Download the ThreadSanitizer build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: build-tsan-linux-x86_64
-          path: .
-
-      # TZ is set for the glibc of the container: without it every mktime(), which monero-project calls to restore an account, frees and copies the name of
-      # the time zone again, under a lock of the glibc that ThreadSanitizer does not see, and it reports a data race between two threads
-      - name: Run thread tests (ThreadSanitizer)
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/build-tsan
-          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
-          TZ: UTC
-        run: |
-          chmod +x build-tsan/tests/c/unit/monero_c_threads_unit_tests
-          ldd_out=$(ldd build-tsan/tests/c/unit/monero_c_threads_unit_tests || true)
-          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
-            echo "$ldd_out"
-            echo "missing runtime libraries above"; exit 1
-          fi
-          build-tsan/tests/c/unit/monero_c_threads_unit_tests
-
-  test-dotnet:
-    name: dotnet tests
-    needs: package-nuget
-    if: github.ref_type != 'tag'
-    uses: ./.github/workflows/dotnet-tests.yml
-
-  # The tests against a regtest node and a monero-wallet-rpc server
   integration:
-    name: integration tests / linux-x86_64
+    name: integration tests
     needs: build-linux
-    if: github.ref_type != 'tag'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    uses: ./.github/workflows/test-integration.yml
 
-    env:
-      MONERO_C_TEST_DAEMON_URI: http://127.0.0.1:18081
-      MONERO_C_TEST_WALLET_RPC_URI: http://127.0.0.1:18082
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Download the Linux build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: monero-c-linux-x86_64
-          path: artifact
-
-      - name: Install apt packages (runtime libraries)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libsodium23 libunbound8
-          ldd_out=$(ldd artifact/libmonero_c.so || true)
-          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
-            echo "$ldd_out"
-            echo "missing runtime libraries above"; exit 1
-          fi
-
-      - name: Start the test environment (regtest monerod and monero-wallet-rpc in docker)
-        run: docker compose -f tests/c/integration/docker-compose.yml up -d
-
-      - name: Wait for monerod
-        run: |
-          for _ in $(seq 1 60); do
-            if curl -fsS -m 5 -X POST "$MONERO_C_TEST_DAEMON_URI/json_rpc" -d '{"jsonrpc":"2.0","id":"0","method":"get_block_count"}' | grep -q '"count"'; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "monerod did not answer"; exit 1
-
-      - name: Wait for monero-wallet-rpc
-        run: |
-          for _ in $(seq 1 60); do
-            if curl -fsS -m 5 -X POST "$MONERO_C_TEST_WALLET_RPC_URI/json_rpc" -d '{"jsonrpc":"2.0","id":"0","method":"get_version"}' | grep -q '"version"'; then
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "monero-wallet-rpc did not answer"; exit 1
-
-      - name: Run integration tests
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/artifact
-        run: |
-          chmod +x artifact/monero_c_daemon_integration_tests artifact/monero_c_wallet_integration_tests
-          artifact/monero_c_daemon_integration_tests
-          artifact/monero_c_wallet_integration_tests
-
-      - name: Show the container logs
-        if: failure()
-        run: docker compose -f tests/c/integration/docker-compose.yml logs
-
-      - name: Stop the test environment
-        if: always()
-        run: docker compose -f tests/c/integration/docker-compose.yml down -v
-
-  integration-sanitizers:
-    name: integration tests (sanitizers) / linux-x86_64
-    needs: build-linux
-    if: github.ref_type != 'tag'
-    runs-on: ubuntu-24.04
-    # the build was made in this image, at this path, and the sanitizers need the libasan of its compiler. A container job has no docker daemon,
-    # so the node is the monerod of the image of docker-monero-rpc, a static binary, which skopeo reads without one
-    container: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
-    timeout-minutes: 60
-
-    steps:
-      - name: Install apt packages (git and the libraries of the build)
-        timeout-minutes: 15
-        run: |
-          # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
-          # is stopped and made again
-          printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
-          for attempt in 1 2 3; do
-            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc skopeo jq zstd libzmq3-dev libunbound-dev libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev libudev-dev nettle-dev libevent-dev && break
-            [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
-            echo "apt failed, a new try in 20 seconds"; sleep 20
-          done
-          git config --global --add safe.directory '*'
-
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Download the sanitizers build
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: build-sanitizers-linux-x86_64
-          path: .
-
-      - name: Check the runtime dependencies
-        run: |
-          chmod +x build-sanitizers/tests/c/unit/* build-sanitizers/tests/c/integration/*
-          ldd_out=$(ldd build-sanitizers/libmonero_c.so || true)
-          if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
-            echo "$ldd_out"
-            echo "missing runtime libraries above"; exit 1
-          fi
-
-      - name: Get monerod
-        env:
-          # the tag of tests/c/integration/docker-compose.yml
-          MONERO_TAG: master
-        run: |
-          skopeo copy "docker://ghcr.io/libmonero/monero-daemon-rpc:$MONERO_TAG" dir:node-image
-          mkdir node
-          for layer in $(jq -r '.layers[].digest' node-image/manifest.json | sed 's/^sha256://'); do
-            tar -xf "node-image/$layer" -C node --wildcards 'usr/local/bin/monerod' 2>/dev/null || true
-          done
-          test -x node/usr/local/bin/monerod
-          node/usr/local/bin/monerod --version
-
-      # the unit tests need no node, so the leaks of the results that a node produces only show here
-      - name: Run integration tests (sanitizers)
-        env:
-          LD_LIBRARY_PATH: ${{ github.workspace }}/build-sanitizers
-          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
-          LSAN_OPTIONS: suppressions=tests/c/sanitizers/lsan.supp
-          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: |
-          # regtest monerod with the same settings as tests/c/integration/docker-compose.yml
-          mkdir -p "$RUNNER_TEMP/regtest-sanitizers"
-          node/usr/local/bin/monerod --regtest --offline --fixed-difficulty=1 --non-interactive --log-level=0 --hide-my-port --no-zmq --rpc-bind-ip=127.0.0.1 --rpc-bind-port=18081 --rpc-access-control-origins=* --rpc-ssl=disabled --disable-rpc-ban --p2p-bind-port=18080 --no-igd --data-dir "$RUNNER_TEMP/regtest-sanitizers" &
-          node_pid=$!
-          # stop the node, and wait until it has gone, also when a test fails and the step exits
-          trap 'kill "$node_pid" 2>/dev/null || true; wait "$node_pid" 2>/dev/null || true' EXIT
-          for _ in $(seq 1 60); do
-            if curl -fsS -m 5 -X POST http://127.0.0.1:18081/json_rpc -d '{"jsonrpc":"2.0","id":"0","method":"get_block_count"}' | grep -q '"count"'; then break; fi
-            sleep 2
-          done
-          make integration-test TEST_DIR=build-sanitizers
+  test-packages:
+    name: package tests
+    needs: [build-linux, build-macos, build-windows, build-android, package-nuget, package-android, package-jvm]
+    uses: ./.github/workflows/test-packages.yml
 
   # The unit and the integration tests again, on the build with coverage. Codacy and the docs read the report
   coverage:
-    name: coverage report
+    name: coverage
     needs: build-linux
     if: github.ref_type != 'tag'
     runs-on: ubuntu-24.04
@@ -490,14 +148,16 @@ jobs:
     timeout-minutes: 60
 
     steps:
-      - name: Install apt packages (git and the libraries of the build)
+      # the instrumented builds link libsodium, libprotobuf and libusb as shared libraries, and the other ones are static or in the libraries of the compiler:
+      # the step that checks the runtime dependencies says which one is missing, when the build changes. The -dev packages and what they bring are not needed
+      - name: Install apt packages (git and the runtime libraries of the build)
         timeout-minutes: 15
         run: |
           # a run of Linux arm64 stayed on this step for more than 30 minutes (run 42739498377). apt tries again, over IPv4, with timeouts, and a try that hangs
           # is stopped and made again
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/80-ci
           for attempt in 1 2 3; do
-            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc lcov skopeo jq zstd libzmq3-dev libunbound-dev libsodium-dev libunwind-dev liblzma-dev libreadline-dev libexpat1-dev libpgm-dev libhidapi-dev libusb-1.0-0-dev libprotobuf-dev libudev-dev nettle-dev libevent-dev && break
+            timeout 300 apt-get update && timeout 900 apt-get install -y git ca-certificates curl make gcc lcov skopeo jq zstd libsodium23 libprotobuf32 libusb-1.0-0 && break
             [ "$attempt" -lt 3 ] || { echo "apt failed three times"; exit 1; }
             echo "apt failed, a new try in 20 seconds"; sleep 20
           done
@@ -519,7 +179,7 @@ jobs:
         run: |
           chmod +x build-coverage/tests/c/unit/* build-coverage/tests/c/integration/*
           find build-coverage -name '*.gcno' -exec touch {} +
-          ldd_out=$(ldd build-coverage/libmonero_c.so || true)
+          ldd_out=$(ldd build-coverage/libmonero-c.so || true)
           if printf '%s\n' "$ldd_out" | grep -q 'not found'; then
             echo "$ldd_out"
             echo "missing runtime libraries above"; exit 1
@@ -588,7 +248,7 @@ jobs:
     name: release
     # a tag v* ends in a draft release with the libraries and the packages; publishing the draft pushes the package to GitHub Packages
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
-    needs: [build-linux, build-macos, build-windows, build-android, library-checks, package-nuget, package-android, package-jvm, package-dart, package-apple]
+    needs: [build-linux, build-macos, build-windows, build-android, package-nuget, package-android, package-jvm, package-dart, package-apple, test-packages]
     permissions:
       contents: write # Creates the draft GitHub release.
       actions: read # Reads the CI run of main and downloads build artifacts.

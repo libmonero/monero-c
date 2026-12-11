@@ -1,6 +1,6 @@
 # Monero.Native
 
-The native runtime package of the [monero-c](https://github.com/libmonero/monero-c) .NET binding. It holds the monero-c C library and a shared libusb for each supported platform, and no managed assembly. Load it with `DllImport("monero_c")`, and .NET picks the library of the current runtime identifier from `runtimes/<rid>/native/`.
+The native runtime package of the [monero-c](https://github.com/libmonero/monero-c) .NET binding. It holds the monero-c C library for each supported platform, with a shared libusb on Linux and Windows, and no managed assembly. Load it with `DllImport("monero-c")`, and .NET picks the library of the current runtime identifier from `runtimes/<rid>/native/`. On iOS the library is static and the app links it.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -8,13 +8,31 @@ This is an alpha version. The C API can still change between versions.
 
 | Runtime identifier | Tested on | Needs |
 | --- | --- | --- |
-| `linux-x64` | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.29 (GCC 11) or newer |
-| `linux-arm64` | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.29 (GCC 11) or newer |
+| `linux-x64` | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
+| `linux-arm64` | Debian 12, Ubuntu 22.04 and 24.04 | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
+| `linux-arm` | Not run on a device: the C unit tests run in qemu-user (Debian 12 armhf) | glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer, on ARMv7-A with hardware floating point (Debian armhf, Raspberry Pi OS 32-bit on a Pi 2 or newer). libusb is a shared library next to the library |
+| `linux-musl-x64`, `linux-musl-arm64` | Alpine 3.22 (the C unit tests and the managed tests) | musl 1.2 and the C++ library of GCC (`apk add libstdc++`). libusb is a shared library next to the library, as on glibc |
 | `win-x64` | GitHub `windows-latest` | Windows 8 or newer, the DLL imports the `api-ms-win-core-synch-l1-2-0` API set |
-| `osx-x64` | macOS 15 | macOS 11.0 or newer |
 | `osx-arm64` | macOS 15 | macOS 11.0 or newer |
+| `android-arm64`, `android-x64` | Not run: the library is built and its exports are checked | Android 9 (API 28) or newer. No libusb |
+| `ios-arm64`, `iossimulator-arm64`, `iossimulator-x64` | Not run: the library is built, and a program is linked with it | iOS 13.0 or newer. A static library, see below |
 
-Not supported: Linux distributions with an older glibc (Ubuntu 20.04 and Debian 11 have 2.31), musl (Alpine), 32-bit systems, Windows ARM64, Android and iOS.
+Not supported: Linux distributions with an older glibc (Ubuntu 20.04 and Debian 11 have 2.31), 32-bit x86, 32-bit ARM with musl or without hardware floating point (ARMv6, Raspberry Pi OS on a Pi 1 or Zero), and Windows ARM64.
+
+### Android
+
+The libraries are `runtimes/android-arm64/native/libmonero-c.so` and `runtimes/android-x64/native/libmonero-c.so`, the ones of the Android archive. .NET for Android puts the library of the runtime identifier of the app in its `lib/<abi>/` folder, and `DllImport("monero-c")` finds it as on Linux. The library has no libusb and no Trezor support.
+
+### iOS
+
+An app of iOS can't load a library from a file, so the libraries of iOS are static archives, `runtimes/<rid>/native/libmonero-c.a`, which have monero-cpp, monero-project and their dependencies inside. The package has a `build/Monero.Native.targets` that gives the archive of the runtime identifier of the build to .NET for iOS as a `NativeReference`, with `-lc++ -liconv`. Because the functions are in the app, `DllImport("monero-c")` has to be resolved to the program itself:
+
+```csharp
+NativeLibrary.SetDllImportResolver(typeof(Native).Assembly, (name, assembly, path) =>
+    name == "monero-c" ? NativeLibrary.GetMainProgramHandle() : IntPtr.Zero);
+```
+
+An app that links its own OpenSSL, Boost or libsodium gets duplicate symbols, because the archive has its own. There is no CA file in the system of iOS, so a connection to an `https` daemon with `sslVerify` on needs the path of one in `SSL_CERT_FILE`. The `.targets` file and this resolver were not tried in an app: the build of the package only checks that the archives are in it.
 
 ## Notes for callers
 
@@ -36,10 +54,10 @@ Not supported: Linux distributions with an older glibc (Ubuntu 20.04 and Debian 
 * To wait for a block from a task that can be cancelled, call `monero_wallet_wait_for_next_block_timeout()` or `monero_daemon_wait_for_next_block_header_timeout()` with a short timeout, such as a second, in a loop that checks the cancellation token. `monero_wallet_wait_for_next_block()` and `monero_daemon_wait_for_next_block_header()` keep a thread until a block comes. A timeout is a success with `out_timed_out` true, and the wallet has to be syncing in the background for a block to be seen.
 * Don't use one handle from two threads at once. A finalizer can call `monero_wallet_free()` on a wallet that still syncs. To save a wallet, call `monero_wallet_close(wallet, true)` before freeing it. To cancel a long call, such as a sync, call `monero_wallet_request_shutdown()` from another thread, which is the only function that may run while a call of the wallet is in flight, wait for that call to return, and then close and free the wallet.
 * A JSON argument can't nest deeper than 64 levels, a mnemonic can't be longer than 4096 bytes, and `monero_daemon_get_blocks_by_range()` takes at most 100000 blocks.
-* On Linux and macOS the library sets `SSL_CERT_FILE` and `SSL_CERT_DIR` in your process when it is loaded, to the CA certificates of the system, if neither is set and OpenSSL doesn't find them by itself. A connection to an `https` daemon with `sslVerify` on needs them.
+* On Linux, including musl, and macOS the library sets `SSL_CERT_FILE` and `SSL_CERT_DIR` in your process when it is loaded, to the CA certificates of the system, if neither is set and OpenSSL doesn't find them by itself. A connection to an `https` daemon with `sslVerify` on needs them.
 
 ## Licenses
 
-monero-c is MIT licensed. The package includes the licenses of the native code it contains in `licenses/`, listed in `THIRD-PARTY-NOTICES.md`. libusb is LGPL-2.1 and ships as a separate shared library next to `monero_c`, with its source archive in `licenses/source/`.
+monero-c is MIT licensed. The package includes the licenses of the native code it contains in `licenses/`, listed in `THIRD-PARTY-NOTICES.md`. On Linux (glibc and musl) and Windows, libusb is LGPL-2.1 and ships as a separate shared library next to `monero_c`, with its source archive in `licenses/source/`. The libraries of macOS, Android and iOS link no libusb.
 
 See the [.NET build guide](https://github.com/libmonero/monero-c/blob/main/docs/dotnet.md) to build the package.

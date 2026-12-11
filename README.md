@@ -159,7 +159,7 @@ sudo apt install git build-essential cmake pkg-config libboost-all-dev libssl-de
 On macOS, with the Xcode command line tools and [Homebrew](https://brew.sh):
 
 ```bash
-brew install cmake libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2 libusb
+brew install cmake libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
 ```
 
 Homebrew has no static Boost and hidapi, and its unbound is built with OpenSSL 4, which Boost.Asio does not build with, so build OpenSSL 3.5.10
@@ -263,7 +263,7 @@ Flags are cached in `./build/CMakeCache.txt`, so pass them on every build to cha
 <!-- --8<-- [start:linking-and-tests] -->
 ## Linking the static library
 
-The build makes the shared library (`libmonero_c.so`, `libmonero_c.dylib` or `libmonero_c.dll`) and the static library `libmonero_c.a`. A CMake project that links the target `monero_c-static` gets the include path, the `MONERO_C_STATIC` define and the libraries of the closure. A program that links the archive some other way defines `MONERO_C_STATIC` before it includes the headers: on Windows they declare the functions as imported from a DLL otherwise, and the link fails with undefined `__imp_` symbols. The archive holds the objects of the DLL, so a program that links it on Windows also exports the functions. `monero_c_static_unit_tests` links the archive and calls the library, on every platform.
+The build makes the shared library (`libmonero-c.so`, `libmonero-c.dylib` or `libmonero-c.dll`) and the static library `libmonero-c.a`. A CMake project that links the target `monero_c-static` gets the include path, the `MONERO_C_STATIC` define and the libraries of the closure. A program that links the archive some other way defines `MONERO_C_STATIC` before it includes the headers: on Windows they declare the functions as imported from a DLL otherwise, and the link fails with undefined `__imp_` symbols. The archive holds the objects of the DLL, so a program that links it on Windows also exports the functions. `monero_c_static_unit_tests` links the archive and calls the library, on every platform.
 
 ## Running tests
 

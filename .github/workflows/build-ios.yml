@@ -1,0 +1,287 @@
+# The iOS build of the library. Called by ci.yml. It cross-compiles on macOS with Xcode for the device (arm64) and for the simulator (arm64 and
+# x86_64), links the dependencies statically, and merges the library and what it needs into one static archive, which is what an iOS app links.
+# An iOS app cannot load a shared library outside a framework, and monero-project is built without Trezor and Ledger, so there is no libusb or hidapi
+name: Build iOS
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    # actions: write for the replacement of the ccache, which only main saves
+    permissions:
+      contents: read
+      actions: write # Allows replacing the ccache entry saved by main.
+
+    env:
+      SDK: ${{ matrix.sdk }}
+      CPU: ${{ matrix.cpu }}
+      MIN_FLAG: ${{ matrix.min_flag }}
+      HOST: ${{ matrix.host }}
+      MONERO_ARCH: ${{ matrix.monero_arch }}
+      OPENSSL_TARGET: ${{ matrix.openssl }}
+      MONERO_IOS_PLATFORM: ${{ matrix.monero_platform }}
+      EXPECTED_PLATFORM: ${{ matrix.platform }}
+      # where the dependencies are installed, and where cmake looks for them
+      PREFIX: ${{ github.workspace }}/ios-prefix
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      # every project gets ccache as the compiler launcher, and monero-project's own detection of it is turned off, so that it is not wrapped twice
+      CMAKE_CCACHE: -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPRESS: "1"
+      # ccache takes a compiler for the same one while its file has the same time and size: ask the compiler for its version
+      CCACHE_COMPILERCHECK: "%compiler% -v"
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # the simulator of an Apple silicon Mac runs arm64, and the one of an Intel Mac runs x86_64: an XCFramework has both in one file
+        include:
+          - arch: ios-arm64
+            sdk: iphoneos
+            cpu: arm64
+            min_flag: -miphoneos-version-min=13.0
+            host: aarch64-apple-darwin
+            monero_arch: arm64
+            openssl: darwin64-arm64-cc
+            monero_platform: OS
+            platform: IOS
+          - arch: ios-simulator-arm64
+            sdk: iphonesimulator
+            cpu: arm64
+            min_flag: -mios-simulator-version-min=13.0
+            host: aarch64-apple-darwin
+            monero_arch: arm64
+            openssl: darwin64-arm64-cc
+            monero_platform: SIMULATOR64
+            platform: IOSSIMULATOR
+          - arch: ios-simulator-x86_64
+            sdk: iphonesimulator
+            cpu: x86_64
+            min_flag: -mios-simulator-version-min=13.0
+            host: x86_64-apple-darwin
+            monero_arch: x86_64
+            openssl: darwin64-x86_64-cc
+            monero_platform: SIMULATOR64
+            platform: IOSSIMULATOR
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install brew formulae
+        # ccache is the only formula that the iOS build takes from brew
+        timeout-minutes: 10
+        uses: ./.github/actions/brew-install
+        with:
+          formulae: ccache
+
+      - name: Restore ccache
+        uses: ./.github/actions/restore-ccache
+        with:
+          key: ccache-${{ matrix.arch }}
+
+      # the compilers are the ones of Xcode for the SDK, with the architecture and the oldest iOS that the library runs on. They are for the
+      # dependencies that autotools and OpenSSL build; the projects of cmake take the SDK and the architecture as options. The arguments that
+      # the projects built with cmake share: the dependencies are found in the prefix only, and the headers there are on the path
+      - name: Setup the toolchain
+        run: |
+          sdk_path=$(xcrun --sdk "$SDK" --show-sdk-path)
+          clang=$(xcrun --sdk "$SDK" -f clang)
+          clangxx=$(xcrun --sdk "$SDK" -f clang++)
+          flags="-arch $CPU -isysroot $sdk_path $MIN_FLAG"
+          hardening="-O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2"
+          {
+            echo "IOS_CC=ccache $clang $flags"
+            echo "IOS_CXX=ccache $clangxx $flags"
+            echo "SDK_PATH=$sdk_path"
+            echo "CFLAGS=-I$PREFIX/include $hardening $MIN_FLAG"
+            echo "CXXFLAGS=-I$PREFIX/include $hardening $MIN_FLAG"
+            echo "CMAKE_IOS=-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$SDK -DCMAKE_OSX_ARCHITECTURES=$CPU -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 -DCMAKE_PREFIX_PATH=$PREFIX -DCMAKE_FIND_ROOT_PATH=$PREFIX -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY -DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+          } >> "$GITHUB_ENV"
+          echo "$sdk_path"
+
+      - name: Install OpenSSL 3.5.10 (static)
+        run: |
+          # the certificates of the system are not in a file on iOS: a program that connects to a daemon with TLS gives the library SSL_CERT_FILE.
+          # No asynchronous operations (they need ucontext, which iOS has not), no tests, programs or documentation, and nothing is loaded from the
+          # disk at run time (no engines and no providers)
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+          echo "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03  openssl-3.5.10.tar.gz" | shasum -a 256 -c
+          tar xzf openssl-3.5.10.tar.gz
+          cd openssl-3.5.10
+          CC="$IOS_CC" ./Configure "$OPENSSL_TARGET" --prefix="$PREFIX" --libdir=lib no-shared no-tests no-docs no-dso no-module no-async no-engine
+          make -j3 build_libs
+          make install_dev
+
+      - name: Install expat 2.11.0 (static)
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.bz2
+          echo "e4fad0deffe151dbb4ba23226211a4c607765bebfbe02772db3644a928482777  expat-2.11.0.tar.bz2" | shasum -a 256 -c
+          tar -xf expat-2.11.0.tar.bz2
+          cd expat-2.11.0
+          CC="$IOS_CC" CXX="$IOS_CXX" ./configure --host="$HOST" --prefix="$PREFIX" --enable-static --disable-shared --with-pic --without-docbook --without-examples --without-tests
+          make -j3
+          make install
+
+      - name: Install unbound 1.26.2 (static)
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
+          echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | shasum -a 256 -c
+          tar xzf unbound-1.26.2.tar.gz
+          cd unbound-1.26.2
+          CC="$IOS_CC" CXX="$IOS_CXX" ./configure --host="$HOST" --prefix="$PREFIX" --with-libexpat="$PREFIX" --with-ssl="$PREFIX" --with-libunbound-only --with-libevent=no --enable-static --disable-shared --with-pic --disable-flto --disable-systemd --disable-gost --without-pythonmodule --without-pyunbound
+          make -j3
+          make install
+
+      - name: Install libsodium 1.0.22 (static)
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/jedisct1/libsodium/releases/download/1.0.22-RELEASE/libsodium-1.0.22.tar.gz
+          echo "adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349  libsodium-1.0.22.tar.gz" | shasum -a 256 -c
+          tar xzf libsodium-1.0.22.tar.gz
+          cd libsodium-1.0.22
+          CC="$IOS_CC" CXX="$IOS_CXX" ./configure --host="$HOST" --prefix="$PREFIX" --enable-static --disable-shared --with-pic
+          make -j3
+          make install
+
+      # monero-project needs it to configure, and the library does not link it
+      - name: Install zeromq 4.3.5 (static)
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://github.com/zeromq/libzmq/releases/download/v4.3.5/zeromq-4.3.5.tar.gz
+          echo "6653ef5910f17954861fe72332e68b03ca6e4d9c7160eb3a8de5a5a913bfab43  zeromq-4.3.5.tar.gz" | shasum -a 256 -c
+          tar xzf zeromq-4.3.5.tar.gz
+          cd zeromq-4.3.5
+          # CMAKE_IOS and CMAKE_CCACHE contain multiple CMake arguments.
+          # shellcheck disable=SC2086
+          cmake -B build $CMAKE_IOS $CMAKE_CCACHE -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_INSTALL_PREFIX="$PREFIX" -DBUILD_SHARED=OFF -DBUILD_STATIC=ON -DZMQ_BUILD_TESTS=OFF -DWITH_LIBSODIUM=OFF -DWITH_LIBBSD=OFF -DWITH_DOCS=OFF -DWITH_PERF_TOOL=OFF -DENABLE_DRAFTS=OFF -DENABLE_CPACK=OFF
+          cmake --build build -j3
+          cmake --install build
+
+      # Boost is the same on every run, and ccache only helps with its compilation, not with the download, the extraction and the installation of
+      # its headers. So it is installed in a directory of its own, which is cached, and then copied to the prefix of the dependencies.
+      # The number of the key is raised when the options of b2 or the flags of the compiler change
+      - name: Restore boost
+        id: boost
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: boost-install
+          key: boost-1.85.0-${{ matrix.arch }}-ios13-1
+
+      - name: Install boost 1.85.0 (static)
+        if: steps.boost.outputs.cache-hit != 'true'
+        run: |
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://archives.boost.io/release/1.85.0/source/boost_1_85_0.tar.bz2
+          echo "7009fe1faa1697476bdc7027703a2badb84e849b7b0baad5086b087b971f8617  boost_1_85_0.tar.bz2" | shasum -a 256 -c
+          tar xf boost_1_85_0.tar.bz2
+          cd boost_1_85_0
+          # b2 runs on the runner, so it is built with the compiler of the runner. The compiler of the library is the one of the SDK of iOS, and the
+          # architecture, the SDK and the oldest iOS are in its command
+          CC=cc CXX=c++ ./bootstrap.sh --with-libraries=chrono,date_time,filesystem,locale,program_options,regex,serialization,system,thread
+          echo "using clang : ios : $IOS_CXX -stdlib=libc++ : <archiver>ar <ranlib>ranlib ;" > user-config.jam
+          ./b2 -j3 --user-config=user-config.jam --prefix="$GITHUB_WORKSPACE/boost-install" toolset=clang-ios address-model=64 cxxflags="-fPIC $CXXFLAGS" cflags="-fPIC $CFLAGS" link=static runtime-link=shared boost.locale.icu=off install
+
+      # only main saves, as it does for ccache. The cache is saved here and not at the end, so that a later failure does not lose it
+      - name: Save boost
+        if: ${{ steps.boost.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: boost-install
+          key: boost-1.85.0-${{ matrix.arch }}-ios13-1
+
+      - name: Put boost in the prefix
+        run: cp -R boost-install/. "$PREFIX/"
+
+      # monero-project has a toolchain of its own for iOS (CMakeLists_IOS.txt, which IOS=ON includes), and it sets no oldest iOS: the flags do
+      - name: Build monero-project (static, Release)
+        run: |
+          cd external/monero-cpp/external/monero-project
+          # the patch has the translations built for the host, the Boost runtime, -march for the x86_64 simulator, and the miner, which asks macOS for the
+          # power source with headers of IOKit that the SDK of iOS has not: iOS reports no information, as it did for old macOS
+          git apply ../../../../packaging/ios/monero-project-ios.patch
+          mkdir -p build/release
+          cd build/release
+          # STACK_TRACE is off because iOS has no libunwind to find, and the PIE flags that monero-project adds for iOS are for its executables
+          # shellcheck disable=SC2086
+          cmake -DIOS=ON -DIOS_PLATFORM="$MONERO_IOS_PLATFORM" -DARCH="$MONERO_ARCH" -DCMAKE_PREFIX_PATH="$PREFIX" -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DSTATIC=ON -DBUILD_64=ON -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DCMAKE_BUILD_TYPE=Release -DUSE_DEVICE_TREZOR=OFF -DUSE_READLINE=OFF -DSTACK_TRACE=OFF -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON -DBoost_ARCHITECTURE= -DBoost_USE_MULTITHREADED=OFF -DOPENSSL_ROOT_DIR="$PREFIX" $CMAKE_CCACHE -DUSE_CCACHE=OFF ../../
+          # libp2p, which cryptonote_protocol links and nothing in the wallet uses, is left out: the objects of
+          # cryptonote_protocol first and then its library, without the targets that it depends on
+          make -j1 wallet obj_cryptonote_protocol
+          make cryptonote_protocol/fast
+          cd ../../../../../../
+
+      # monero-cpp does not know iOS: it asks for HIDAPI and AppKit, which iOS has not. packaging/ios/ has the change, as a patch until monero-cpp has it
+      - name: Build monero-cpp
+        run: |
+          cd external/monero-cpp
+          git apply ../../packaging/ios/monero-cpp-ios.patch
+          mkdir -p build
+          cd build
+          # shellcheck disable=SC2086
+          cmake $CMAKE_IOS -DSTATIC=ON -DBUILD_LIBRARY=ON -DBUILD_SAMPLE=OFF -DBUILD_SCRATCHPAD=OFF -DBUILD_TESTS=OFF -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$PREFIX" $CMAKE_CCACHE ..
+          cmake --build . --target monero-cpp-static -j3
+          cd ../../..
+
+      # only the static library is built: an app links it, and the tests can not run here. No install rules either
+      - name: Build the monero-c library
+        run: |
+          mkdir -p build
+          cd build
+          # shellcheck disable=SC2086
+          cmake $CMAKE_IOS -DMONERO_C_STATIC_DEPENDENCIES=ON -DMONERO_C_INSTALL=OFF -DBUILD_TESTS=OFF -DCMAKE_C_FLAGS="$CFLAGS" -DCMAKE_CXX_FLAGS="$CXXFLAGS" -DBOOST_ROOT="$PREFIX" -DBoost_NO_SYSTEM_PATHS=ON -DOPENSSL_ROOT_DIR="$PREFIX" $CMAKE_CCACHE ..
+          cmake --build . --target monero_c-static -j3
+          cd ..
+          cat build/monero_c_archives.txt
+          bash packaging/ios/merge-archives.sh build/monero_c_archives.txt dist/libmonero-c.a
+
+      - name: Check the library
+        run: |
+          lipo -archs dist/libmonero-c.a | grep -qx "$CPU" || { echo "wrong architecture: $(lipo -archs dist/libmonero-c.a)"; exit 1; }
+          # the platform that the objects were built for: a library for the device has to be refused by the simulator, and the other way round
+          # (otool prints the number of the platform: 2 is iOS and 7 is the simulator)
+          platforms=$(xcrun otool -l dist/libmonero-c.a | awk '/^ *platform / { print $2 }' | sort -u)
+          echo "platforms: $platforms"
+          if [ "$EXPECTED_PLATFORM" = IOS ]; then expected='^(2|IOS)$'; else expected='^(7|IOSSIMULATOR)$'; fi
+          [ -n "$platforms" ] || { echo "no object has a platform"; exit 1; }
+          if echo "$platforms" | grep -Ev "$expected"; then echo "an object is not for $EXPECTED_PLATFORM"; exit 1; fi
+          # it defines the functions of the C ABI
+          xcrun nm -gU dist/libmonero-c.a 2> /dev/null | awk '$2 == "T" { sub(/^_/, "", $3); print $3 }' | LC_ALL=C sort -u > defined.txt
+          LC_ALL=C sort -u tests/c/abi/monero_c.symbols > expected.txt
+          missing=$(LC_ALL=C comm -13 defined.txt expected.txt)
+          [ -z "$missing" ] || { echo "the library lacks:"; echo "$missing"; exit 1; }
+
+      # a program that links the library as an app does, for this SDK. It is not run: the runner has no device, and its simulator is for another job.
+      # The system libraries that the library needs are the ones that the module map of the XCFramework names
+      - name: Link a program with the library
+        run: |
+          xcrun --sdk "$SDK" clang -arch "$CPU" -isysroot "$SDK_PATH" "$MIN_FLAG" -I src packaging/cmake/test/main.c dist/libmonero-c.a -lc++ -liconv -o consumer
+          lipo -archs consumer
+
+      - name: Upload the iOS build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monero-c-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Show ccache statistics
+        if: ${{ !cancelled() }}
+        run: ccache --show-stats | bin/job_summary.sh "ccache"
+
+      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
+      # of the key instead of adding one per run
+      - name: Save ccache
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: ./.github/actions/save-ccache
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.arch }}

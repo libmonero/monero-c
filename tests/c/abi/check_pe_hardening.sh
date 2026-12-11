@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the hardening and the exports of the Windows DLL of monero-c. Run it in MSYS2 MINGW64 (it needs objdump of binutils, and awk).
 #
-#   check_pe_hardening.sh path/to/libmonero_c.dll [path/to/monero_c.symbols]
+#   check_pe_hardening.sh path/to/libmonero-c.dll [path/to/monero_c.symbols]
 #
 # 1. The flags of the image: ASLR with a high entropy address space (DYNAMIC_BASE, HIGH_ENTROPY_VA) and DEP (NX_COMPAT). mingw-w64 sets them.
 # 2. How many functions of each kind (the C ABI, C++, C) call __stack_chk_fail, see function_hardening.awk and check_elf_hardening.sh. The gcc of

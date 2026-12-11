@@ -38,16 +38,17 @@ Trezor common code is not intended to be part of these binaries.
 
 ## LGPL component distribution
 
-Each supported desktop platform links to a separately packaged shared libusb
-runtime, next to `libmonero_c`, so the native loader can locate it from the
-package directory. The Android libraries link no libusb, because Android
-builds disable Trezor support, and a package for Android has no libusb source
-archive.
-The package also includes the exact `libusb-1.0.27` source archive at
-`licenses/source/libusb-1.0.27.tar.bz2` and the corresponding LGPL license
-text. The CI checks that every RID has the shared runtime and that libusb is
-dynamically linked. Recipients can replace the shared library with a compatible
-modified build.
+The packages carry a separately packaged shared libusb runtime for the Linux
+and Windows libraries, next to `libmonero-c`, so the native loader can locate
+it from the package directory. The macOS and Android libraries link no libusb,
+because their builds disable Trezor support and the libraries use none of it,
+and a package of only those platforms has no libusb source archive.
+A package with the Linux or Windows libraries also includes the exact
+`libusb-1.0.27` source archive at `licenses/source/libusb-1.0.27.tar.bz2` and
+the corresponding LGPL license text. The CI checks that every Linux and
+Windows RID has the shared runtime, that libusb is dynamically linked on
+Linux, and that the macOS libraries link none. Recipients can replace the
+shared library with a compatible modified build.
 
 This inventory is based on the checked-in CMake link configuration and CI
 dependency sources. The package workflow stages these license texts from the

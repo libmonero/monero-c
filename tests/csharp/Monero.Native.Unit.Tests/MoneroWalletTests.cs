@@ -129,7 +129,7 @@ public class MoneroWalletTests
         return Marshal.PtrToStringUTF8(LastErrorNative()) ?? "";
     }
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_keys_create_from_seed", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_keys_create_from_seed", CallingConvention = CallingConvention.Cdecl)]
     private static extern int KeysCreateFromSeedNative(
         int networkType,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string seed,
@@ -137,26 +137,26 @@ public class MoneroWalletTests
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? language,
         out IntPtr wallet);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeWallet(IntPtr wallet);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_primary_address", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_primary_address", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetPrimaryAddressNative(IntPtr wallet, out IntPtr address);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_private_view_key", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_private_view_key", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetPrivateViewKeyNative(IntPtr wallet, out IntPtr key);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_private_spend_key", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_private_spend_key", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetPrivateSpendKeyNative(IntPtr wallet, out IntPtr key);
 
     // the C bool is one byte, and a bool of the marshaller is four bytes unless it is told otherwise
-    [DllImport("monero_c", EntryPoint = "monero_wallet_is_view_only", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_is_view_only", CallingConvention = CallingConvention.Cdecl)]
     private static extern int IsViewOnlyNative(IntPtr wallet, [MarshalAs(UnmanagedType.U1)] out bool viewOnly);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_network_type", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_network_type", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetNetworkTypeNative(IntPtr wallet, out int networkType);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_sign_message", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_sign_message", CallingConvention = CallingConvention.Cdecl)]
     private static extern int SignMessageNative(
         IntPtr wallet,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string message,
@@ -165,7 +165,7 @@ public class MoneroWalletTests
         uint subaddressIndex,
         out IntPtr signature);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_verify_message", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_verify_message", CallingConvention = CallingConvention.Cdecl)]
     private static extern int VerifyMessageNative(
         IntPtr wallet,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string message,
@@ -173,9 +173,9 @@ public class MoneroWalletTests
         [MarshalAs(UnmanagedType.LPUTF8Str)] string signature,
         out IntPtr json);
 
-    [DllImport("monero_c", EntryPoint = "monero_last_error", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_last_error", CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr LastErrorNative();
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeNative(IntPtr value);
 }

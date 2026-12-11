@@ -38,7 +38,7 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
 
 4. CI runs on the tag, and its job `release` creates a **draft** GitHub release. The job fails when the tag and `MoneroNativeVersion`
    differ, when the commit is not on `main`, and when the changelog has no section for the version. The draft has:
-   * `monero-c-<version>-<platform>.tar.gz` (`.zip` for Windows) for `linux-x86_64`, `linux-arm64`, `mac-x86_64`, `mac-arm64`, `windows`,
+   * `monero-c-<version>-<platform>.tar.gz` (`.zip` for Windows) for `linux-x86_64`, `linux-arm64`, `mac-arm64`, `windows`,
      `android-arm64` and `android-x86_64`, each with the library, libusb where it has one, the public headers and the licenses. The Dart
      package downloads these, so they have to stay in the release under these names,
    * the NuGet package `Monero.Native.<version>.nupkg`,
@@ -46,7 +46,8 @@ bumps the minor version until 1.0, and a fix that leaves them as they are bumps 
    * `monero-native-android-<version>.aar` and `monero-native-jvm-<version>.jar`, each with its `.pom`,
    * `monero_native-<version>.tar.gz`, the Dart package with the checksums of the archives above, ready for `dart pub publish`,
    * `MoneroC-<version>.xcframework.zip`, whose SHA-256 is the checksum of a Swift `binaryTarget`,
-   * `monero-c_<version>_amd64.deb` and `monero-c_<version>_arm64.deb`,
+   * `libmonero-c<soversion>_<version>_<arch>.deb` and `libmonero-c-dev_<version>_<arch>.deb`, for `amd64` and `arm64`: the runtime package is named after the soname of the library (`libmonero-c0.4` for `libmonero-c.so.0.4`), so its name changes with the ABI,
+   * `monero-c-<version>-1.<arch>.rpm` and `monero-c-devel-<version>-1.<arch>.rpm`, for `x86_64` and `aarch64`. The packages have a `-` where the version has the `~` of a prerelease, because GitHub changes it in a file name,
    * `SHA256SUMS.txt`.
 
    Nothing is public yet. If the run fails, delete the draft and the tag, fix it and tag again.

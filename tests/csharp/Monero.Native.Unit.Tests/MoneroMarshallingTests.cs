@@ -273,25 +273,25 @@ public class MoneroMarshallingTests
         public IntPtr OnBlockHeader;
     }
 
-    [DllImport("monero_c", EntryPoint = "monero_last_error", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_last_error", CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr LastErrorNative();
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeNative(IntPtr value);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_json_to_binary", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_json_to_binary", CallingConvention = CallingConvention.Cdecl)]
     private static extern int JsonToBinaryNative([MarshalAs(UnmanagedType.LPUTF8Str)] string json, out IntPtr data, out UIntPtr length);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_binary_to_json", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_binary_to_json", CallingConvention = CallingConvention.Cdecl)]
     private static extern int BinaryToJsonNative(IntPtr data, UIntPtr length, out IntPtr json);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_get_payment_uri", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_get_payment_uri", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetPaymentUriNative([MarshalAs(UnmanagedType.LPUTF8Str)] string txConfigJson, int networkType, out IntPtr uri);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_validate_mnemonic", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_validate_mnemonic", CallingConvention = CallingConvention.Cdecl)]
     private static extern int ValidateMnemonicNative([MarshalAs(UnmanagedType.LPUTF8Str)] string mnemonic, [MarshalAs(UnmanagedType.LPUTF8Str)] string? language);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_create_from_seed", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_create_from_seed", CallingConvention = CallingConvention.Cdecl)]
     private static extern int CreateFromSeedNative(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? password,
@@ -302,39 +302,39 @@ public class MoneroMarshallingTests
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? language,
         out IntPtr wallet);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_open", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_open", CallingConvention = CallingConvention.Cdecl)]
     private static extern int OpenNative(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string path,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? password,
         int networkType,
         out IntPtr wallet);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_keys_create_random", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_keys_create_random", CallingConvention = CallingConvention.Cdecl)]
     private static extern int KeysCreateRandomNative(int networkType, [MarshalAs(UnmanagedType.LPUTF8Str)] string? language, out IntPtr wallet);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_close", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_close", CallingConvention = CallingConvention.Cdecl)]
     private static extern int CloseWalletNative(IntPtr wallet, [MarshalAs(UnmanagedType.U1)] bool save);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeWallet(IntPtr wallet);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_path", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_path", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetPathNative(IntPtr wallet, out IntPtr path);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_primary_address", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_primary_address", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetPrimaryAddressNative(IntPtr wallet, out IntPtr address);
 
     // the same function with a ref parameter, to start from a value that the call has to reset
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_primary_address", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_primary_address", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetPrimaryAddressRef(IntPtr wallet, ref IntPtr address);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_set_tx_notes", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_set_tx_notes", CallingConvention = CallingConvention.Cdecl)]
     private static extern int SetTxNotesNative(IntPtr wallet, IntPtr[] txHashes, IntPtr[] notes, UIntPtr count);
 
-    [DllImport("monero_c", EntryPoint = "monero_wallet_get_tx_notes", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_wallet_get_tx_notes", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetTxNotesNative(IntPtr wallet, IntPtr[]? txHashes, UIntPtr count, out IntPtr json);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_connect", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_connect", CallingConvention = CallingConvention.Cdecl)]
     private static extern int ConnectNative(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string uri,
         [MarshalAs(UnmanagedType.LPUTF8Str)] string? username,
@@ -344,27 +344,27 @@ public class MoneroMarshallingTests
         uint timeoutMs,
         out IntPtr daemon);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeDaemon(IntPtr daemon);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_listener_create", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_listener_create", CallingConvention = CallingConvention.Cdecl)]
     private static extern int ListenerCreateNative(ref DaemonListenerCallbacks callbacks, out IntPtr listener);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_listener_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_listener_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void ListenerFree(IntPtr listener);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_add_listener", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_add_listener", CallingConvention = CallingConvention.Cdecl)]
     private static extern int AddListenerNative(IntPtr daemon, IntPtr listener);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_remove_listener", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_remove_listener", CallingConvention = CallingConvention.Cdecl)]
     private static extern int RemoveListenerNative(IntPtr daemon, IntPtr listener);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_get_listeners", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_get_listeners", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetListenersNative(IntPtr daemon, out IntPtr listeners, out UIntPtr count);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_get_listeners", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_get_listeners", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetListenersRef(IntPtr daemon, ref IntPtr listeners, ref UIntPtr count);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_get_blocks_by_range", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_get_blocks_by_range", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetBlocksByRangeNative(IntPtr daemon, ref ulong startHeight, ref ulong endHeight, out IntPtr json);
 }

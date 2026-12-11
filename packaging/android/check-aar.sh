@@ -33,7 +33,7 @@ grep -q 'android:minSdkVersion="28"' "$aar/AndroidManifest.xml" || fail "the man
 grep -q 'package="[A-Za-z0-9_.]*"' "$aar/AndroidManifest.xml" || fail "the manifest has no package"
 
 jq -e '.schema_version == 2 and .name == "monero_c" and (.version | test("^[0-9]+(\\.[0-9]+){0,3}$"))' "$aar/prefab/prefab.json" > /dev/null || fail "prefab.json is not valid"
-jq -e '.library_name == "libmonero_c"' "$aar/prefab/modules/monero_c/module.json" > /dev/null || fail "module.json is not valid"
+jq -e '.library_name == "libmonero-c"' "$aar/prefab/modules/monero_c/module.json" > /dev/null || fail "module.json is not valid"
 
 while read -r header; do
   [ -s "$aar/prefab/modules/monero_c/include/$header" ] || fail "no header $header in the Prefab package"
@@ -42,14 +42,14 @@ done < "$common/headers.txt"
 declare -A machines=([arm64-v8a]="AArch64" [x86_64]="Advanced Micro Devices X86-64" [armeabi-v7a]="ARM" [x86]="Intel 80386")
 for abi in "$@"; do
   before=$failures
-  jni=$aar/jni/$abi/libmonero_c.so
-  prefab=$aar/prefab/modules/monero_c/libs/android.$abi/libmonero_c.so
+  jni=$aar/jni/$abi/libmonero-c.so
+  prefab=$aar/prefab/modules/monero_c/libs/android.$abi/libmonero-c.so
   [ -s "$jni" ] || { fail "no $jni"; continue; }
   cmp -s "$jni" "$prefab" || fail "the library of $abi in the Prefab package is not the one in jni/"
-  jq -e --arg abi "$abi" '.abi == $abi and .api == 28 and .stl == "c++_static" and .static == false' \
+  jq -e --arg abi "$abi" '.abi == $abi and .api == 28 and .stl == "none" and .static == false' \
     "$aar/prefab/modules/monero_c/libs/android.$abi/abi.json" > /dev/null || fail "abi.json of $abi is not valid"
   readelf -h "$jni" | grep -q "Machine: *${machines[$abi]}" || fail "the library in jni/$abi is not for $abi"
-  [ "$(readelf -d "$jni" | awk '/SONAME/ {print $NF}')" = "[libmonero_c.so]" ] || fail "the soname of $abi is not libmonero_c.so"
+  [ "$(readelf -d "$jni" | awk '/SONAME/ {print $NF}')" = "[libmonero-c.so]" ] || fail "the soname of $abi is not libmonero-c.so"
   [ "$failures" -eq "$before" ] && echo "ok    $abi"
 done
 

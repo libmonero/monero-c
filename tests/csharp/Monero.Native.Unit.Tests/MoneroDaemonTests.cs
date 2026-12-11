@@ -55,24 +55,24 @@ public class MoneroDaemonTests
         }
     }
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_create", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_create", CallingConvention = CallingConvention.Cdecl)]
     private static extern int CreateConnection([MarshalAs(UnmanagedType.LPUTF8Str)] string json, out IntPtr connection);
 
-    [DllImport("monero_c", EntryPoint = "monero_rpc_connection_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_rpc_connection_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeConnection(IntPtr connection);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_connect_with", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_connect_with", CallingConvention = CallingConvention.Cdecl)]
     private static extern int ConnectWith(IntPtr connection, out IntPtr daemon);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeDaemon(IntPtr daemon);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_get_rpc_connection", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_get_rpc_connection", CallingConvention = CallingConvention.Cdecl)]
     private static extern int GetRpcConnection(IntPtr daemon, out IntPtr json);
 
-    [DllImport("monero_c", EntryPoint = "monero_daemon_set_poll_period", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_daemon_set_poll_period", CallingConvention = CallingConvention.Cdecl)]
     private static extern int SetPollPeriod(IntPtr daemon, ulong periodMs);
 
-    [DllImport("monero_c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
+    [DllImport("monero-c", EntryPoint = "monero_utils_free", CallingConvention = CallingConvention.Cdecl)]
     private static extern void FreeNative(IntPtr value);
 }

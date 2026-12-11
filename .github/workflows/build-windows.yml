@@ -90,10 +90,10 @@ jobs:
         run: bin/install_msys2_pins.sh expat protobuf tools
 
       - name: Restore ccache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/restore-ccache
         with:
-          path: .ccache
           key: ccache-windows
+          zero-stats: "false"
 
       # the statistics are kept in the cache directory, so reset them to see what this run did
       - name: Reset ccache statistics
@@ -114,7 +114,7 @@ jobs:
           cd openssl-3.5.10
           prefix="$MINGW_PREFIX/opt/openssl-3.5"
           # the last two options are the hardening that the package of MSYS2 is built with, and that the gcc of MSYS2 doesn't turn on by itself: without
-          # them the share of C functions of the DLL with a stack protector falls under the minimum of library-checks.yml
+          # them the share of C functions of the DLL with a stack protector falls under the minimum of the hardening check below
           ./Configure mingw64 --prefix="$prefix" --libdir=lib no-shared no-tests no-docs no-dso no-module -fstack-protector-strong -D_FORTIFY_SOURCE=2
           # OPENSSLDIR goes to make: the Perl of MSYS2 takes C:/ for the start of a relative path, so --openssldir would put it under the prefix.
           # Configure writes gcc in the Makefile, so ccache goes in here too
@@ -180,7 +180,10 @@ jobs:
             -D USE_CCACHE=OFF \
             $CMAKE_CCACHE \
             ../../
-          make -j3 wallet cryptonote_protocol
+          # libp2p, which cryptonote_protocol links and nothing in the wallet uses, is left out: the objects of
+          # cryptonote_protocol first and then its library, without the targets that it depends on
+          make -j3 wallet obj_cryptonote_protocol
+          make cryptonote_protocol/fast
 
       - name: Build monero-cpp
         shell: msys2 {0}
@@ -207,28 +210,56 @@ jobs:
       # were linked with the import library, and take only functions of the C ABI from the DLL. The python is the one of the runner
       - name: Export only the C ABI
         shell: pwsh
-        run: python packaging/common/hide-pe-exports.py build/libmonero_c.dll tests/c/abi/monero_c.symbols
+        run: python packaging/common/hide-pe-exports.py build/libmonero-c.dll tests/c/abi/monero_c.symbols
 
       # the library has the OpenSSL that was built above and no other, and its configuration is in the directory that was given
       - name: Check the OpenSSL of the library
         shell: msys2 {0}
         run: |
           built=$(sed -n 's/^# *define OPENSSL_VERSION_STR *"\(.*\)".*/\1/p' "$OPENSSL_ROOT_DIR/include/openssl/opensslv.h")
-          found=$(strings -a build/libmonero_c.dll | grep -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | awk '{ print $2 }' | sort -u)
-          directory=$(strings -a build/libmonero_c.dll | grep '^OPENSSLDIR: ' | sort -u)
+          found=$(strings -a build/libmonero-c.dll | grep -E '^OpenSSL [0-9]+\.[0-9]+\.[0-9]+ ' | awk '{ print $2 }' | sort -u)
+          directory=$(strings -a build/libmonero-c.dll | grep '^OPENSSLDIR: ' | sort -u)
           echo "built: $built, in the library: $found, $directory"
           test -n "$built" && test "$found" = "$built"
           test "$directory" = 'OPENSSLDIR: "C:/Program Files/Common Files/SSL"'
+
+      # the install rules: the DLL in bin/ and its import library in lib/, and a program that finds the installed library with CMake and with
+      # pkg-config. It comes after the step above, which changes the DLL of the build. The build is installed, and not compiled again
+      - name: Install the library and use it
+        shell: msys2 {0}
+        run: bash packaging/cmake/check-install.sh build "$PWD/install-test"
 
       - name: Stage the Windows build
         shell: msys2 {0}
         run: |
           mkdir -p dist
-          cp build/libmonero_c.dll dist/
+          cp build/libmonero-c.dll dist/
           cp "$MINGW_PREFIX/bin/libusb-1.0.dll" dist/
           # on Windows CMake puts the executables in the build root, see CMakeLists.txt
           cp build/monero_c_utils_unit_tests.exe build/monero_c_daemon_unit_tests.exe dist/
           cp build/monero_c_wallet_unit_tests.exe build/monero_c_wallet_keys_unit_tests.exe build/monero_c_wallet_offline_unit_tests.exe build/monero_c_wallet_multisig_unit_tests.exe build/monero_c_rpc_connection_unit_tests.exe build/monero_c_abi_unit_tests.exe build/monero_c_arguments_unit_tests.exe build/monero_c_fuzz_unit_tests.exe build/monero_c_threads_unit_tests.exe build/monero_c_cpp_unit_tests.exe dist/
+
+      # ntldd looks for the libusb DLL next to the library, which is staged with it
+      - name: Check the runtime dependencies
+        shell: msys2 {0}
+        run: |
+          objdump -f dist/libmonero-c.dll | grep -q "x86-64" || { echo "wrong native library architecture"; exit 1; }
+          ntldd_out=$(ntldd dist/libmonero-c.dll)
+          echo "$ntldd_out"
+          if echo "$ntldd_out" | grep -qiE 'libusb-1\.0\.dll.*(not found|not_found)'; then
+            echo "libusb runtime DLL was not resolved"
+            exit 1
+          fi
+          if echo "$ntldd_out" | grep -ivE 'ntdll|kernel32|kernelbase|msvcrt|ws2_32|advapi32|user32|shell32|ole32|oleaut32|rpcrt4|crypt32|bcrypt|secur32|dnsapi|iphlpapi|setupapi|cfgmgr32|gdi32|winmm|userenv|version\.dll|api-ms-win|libusb-1\.0\.dll' | grep -iE '\.dll'; then
+            echo "native library depends on non-system runtime DLLs above"
+            exit 1
+          fi
+
+      # the image flags (ASLR, DEP), how many functions of each kind have a stack protector, and the exports: the C ABI and nothing else. It reads
+      # the symbols of the DLL of the build
+      - name: Check the hardening and the exports of the library
+        shell: msys2 {0}
+        run: bash tests/c/abi/check_pe_hardening.sh dist/libmonero-c.dll tests/c/abi/monero_c.symbols
 
       - name: Upload the Windows build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

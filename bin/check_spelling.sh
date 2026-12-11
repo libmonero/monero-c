@@ -6,7 +6,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-workflow="$root/.github/workflows/spelling.yml"
+workflow="$root/.github/workflows/checks.yml"
 
 version=$(sed -n 's/^ *CODESPELL_VERSION: *//p' "$workflow")
 if [ -z "$version" ]; then

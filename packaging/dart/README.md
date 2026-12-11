@@ -1,6 +1,6 @@
 # monero_native
 
-The native runtime package of monero-c for Dart and Flutter. Its build hook bundles `libmonero_c` for the platform that a program is built for, and the package has no bindings. A binding declares the functions of `monero_c.h` with `@Native` and the asset id `moneroCAssetId`, or generates them with `ffigen` from the header, and depends on this package for the library.
+The native runtime package of monero-c for Dart and Flutter. Its build hook bundles `libmonero-c` for the platform that a program is built for, and the package has no bindings. A binding declares the functions of `monero_c.h` with `@Native` and the asset id `moneroCAssetId`, or generates them with `ffigen` from the header, and depends on this package for the library.
 
 This is an alpha version. The C API can still change between versions.
 
@@ -8,10 +8,10 @@ This is an alpha version. The C API can still change between versions.
 
 | Target | Library |
 | --- | --- |
-| Linux x64, arm64 | `libmonero_c.so` and `libusb-1.0.so.0`. glibc 2.34 and libstdc++ 3.4.29 (GCC 11) or newer |
-| macOS x64, arm64 | `libmonero_c.dylib` and `libusb-1.0.0.dylib`. macOS 11.0 or newer |
-| Windows x64 | `libmonero_c.dll`. Windows 8 or newer |
-| Android arm64, x64 | `libmonero_c.so`. Android 9 (API 28) or newer |
+| Linux x64, arm64 | `libmonero-c.so` and `libusb-1.0.so.0`. glibc 2.34 and libstdc++ 3.4.30 (GCC 12) or newer |
+| macOS arm64 | `libmonero-c.dylib`. macOS 11.0 or newer |
+| Windows x64 | `libmonero-c.dll`. Windows 8 or newer |
+| Android arm64, x64 | `libmonero-c.so`. Android 9 (API 28) or newer |
 
 Not supported: iOS, older glibc, musl (Alpine), 32-bit systems and Windows ARM64. The hook stops the build with a message for a target that has no library.
 
@@ -90,4 +90,4 @@ packaging/dart/build.sh <version> <release folder>
 
 ## Licenses
 
-monero-c is MIT licensed. The archives that the hook downloads include the licenses of the native code in `licenses/`, listed in [`THIRD-PARTY-NOTICES.md`](../common/THIRD-PARTY-NOTICES.md). libusb is LGPL-2.1 and ships as a separate shared library next to `libmonero_c`.
+monero-c is MIT licensed. The archives that the hook downloads include the licenses of the native code in `licenses/`, listed in [`THIRD-PARTY-NOTICES.md`](../common/THIRD-PARTY-NOTICES.md). On Linux, libusb is LGPL-2.1 and ships as a separate shared library next to `libmonero-c`.

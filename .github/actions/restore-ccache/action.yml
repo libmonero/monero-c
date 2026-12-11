@@ -1,0 +1,29 @@
+name: Restore ccache
+description: >
+  Restores the ccache that save-ccache stored under the key. The statistics are kept in the cache directory, so they are reset to show what the
+  run did, unless the compiler cache is installed where the run happens later (the container of a build).
+
+inputs:
+  key:
+    description: Cache key, the same one given to save-ccache
+    required: true
+  path:
+    description: Directory of the ccache
+    default: .ccache
+  zero-stats:
+    description: Whether to reset the statistics with ccache, which has to be installed
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Restore the cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.path }}
+        key: ${{ inputs.key }}
+
+    - name: Reset the statistics
+      if: inputs.zero-stats == 'true'
+      shell: bash
+      run: ccache --zero-stats

@@ -55,7 +55,14 @@ endif()
 
 if(ENABLE_COVERAGE)
   message(STATUS "Coverage enabled")
-  add_compile_options(--coverage -O0 -g -fprofile-update=atomic)
+  add_compile_options(--coverage -O0 -g)
+  # ccache 4.9 does not know -fprofile-update and does not cache a file compiled with it, unless it is told to pass it on as it is.
+  # Only ccache itself has the option, not a launcher such as sccache
+  if(CMAKE_CXX_COMPILER_LAUNCHER MATCHES "(^|/)ccache(\\.exe)?$")
+    add_compile_options("SHELL:--ccache-skip -fprofile-update=atomic")
+  else()
+    add_compile_options(-fprofile-update=atomic)
+  endif()
   add_link_options(--coverage)
 endif()
 
@@ -187,7 +194,7 @@ set_target_properties(randomx PROPERTIES IMPORTED_LOCATION
 # monero-project's external dependencies
 ##############################################################################
 
-option(MONERO_C_STATIC_DEPENDENCIES "Prefer static third-party dependencies other than libusb" OFF)
+option(MONERO_C_STATIC_DEPENDENCIES "Prefer static third-party dependencies other than libusb, which macOS and Android do not link" OFF)
 
 if (MONERO_C_STATIC_DEPENDENCIES)
   set(Boost_USE_STATIC_LIBS ON)
@@ -243,28 +250,30 @@ if (MONERO_C_STATIC_DEPENDENCIES)
 endif()
 
 # Android builds monero-project without Trezor, the only user of libusb, hidapi and protobuf, and an app reaches USB devices
-# through the API of Android
-if (NOT ANDROID)
-  if (MONERO_C_STATIC_DEPENDENCIES)
-    set(MONERO_C_FIND_LIBRARY_SUFFIXES ${CMAKE_FIND_LIBRARY_SUFFIXES})
-    if (WIN32)
-      set(CMAKE_FIND_LIBRARY_SUFFIXES .dll.a .lib)
-    elseif (APPLE)
-      set(CMAKE_FIND_LIBRARY_SUFFIXES .dylib)
+# through the API of Android. iOS is the same: it has no HID API, and the build is without Trezor and Ledger
+if (NOT ANDROID AND NOT IOS)
+  # macOS builds it without Trezor too, and the library uses no function of libusb there. Linking it anyway made the library
+  # load libusb at run time from its own folder, which Flutter (it turns each dylib into a framework) and an XCFramework cannot give
+  if (NOT APPLE)
+    if (MONERO_C_STATIC_DEPENDENCIES)
+      set(MONERO_C_FIND_LIBRARY_SUFFIXES ${CMAKE_FIND_LIBRARY_SUFFIXES})
+      if (WIN32)
+        set(CMAKE_FIND_LIBRARY_SUFFIXES .dll.a .lib)
+      else()
+        set(CMAKE_FIND_LIBRARY_SUFFIXES .so)
+      endif()
+      find_library(MONERO_C_LIBUSB_SHARED_LIBRARY NAMES usb-1.0 libusb usb)
+      set(CMAKE_FIND_LIBRARY_SUFFIXES ${MONERO_C_FIND_LIBRARY_SUFFIXES})
+      if (NOT MONERO_C_LIBUSB_SHARED_LIBRARY OR
+          NOT EXISTS "${MONERO_C_LIBUSB_SHARED_LIBRARY}")
+        message(FATAL_ERROR "MONERO_C_STATIC_DEPENDENCIES requires a shared libusb library")
+      endif()
+      set(LibUSB_LIBRARIES ${MONERO_C_LIBUSB_SHARED_LIBRARY})
     else()
-      set(CMAKE_FIND_LIBRARY_SUFFIXES .so)
-    endif()
-    find_library(MONERO_C_LIBUSB_SHARED_LIBRARY NAMES usb-1.0 libusb usb)
-    set(CMAKE_FIND_LIBRARY_SUFFIXES ${MONERO_C_FIND_LIBRARY_SUFFIXES})
-    if (NOT MONERO_C_LIBUSB_SHARED_LIBRARY OR
-        NOT EXISTS "${MONERO_C_LIBUSB_SHARED_LIBRARY}")
-      message(FATAL_ERROR "MONERO_C_STATIC_DEPENDENCIES requires a shared libusb library")
-    endif()
-    set(LibUSB_LIBRARIES ${MONERO_C_LIBUSB_SHARED_LIBRARY})
-  else()
-    find_library(usb_LIBRARY NAMES usb-1.0 libusb usb)
-    if (usb_LIBRARY)
-      set(LibUSB_LIBRARIES ${usb_LIBRARY})
+      find_library(usb_LIBRARY NAMES usb-1.0 libusb usb)
+      if (usb_LIBRARY)
+        set(LibUSB_LIBRARIES ${usb_LIBRARY})
+      endif()
     endif()
   endif()
 
@@ -302,6 +311,10 @@ set(MONERO_C_SRC_FILES
     src/daemon/monero_c_daemon.cpp
     src/wallet/monero_c_wallet.cpp
 )
+if (IOS)
+  # RandomX calls __clear_cache, which the iOS SDK does not export
+  list(APPEND MONERO_C_SRC_FILES src/common/monero_c_ios.cpp)
+endif()
 
 # compile once, build both shared and static from the objects (same as monero-cpp's own CMakeLists.txt)
 add_library(monero_c-obj OBJECT ${MONERO_C_SRC_FILES})
@@ -332,7 +345,7 @@ target_include_directories(monero_c-obj
 
 add_library(monero_c SHARED $<TARGET_OBJECTS:monero_c-obj>)
 add_library(monero_c-static STATIC $<TARGET_OBJECTS:monero_c-obj>)
-set_target_properties(monero_c-static PROPERTIES OUTPUT_NAME monero_c)
+set_target_properties(monero_c monero_c-static PROPERTIES OUTPUT_NAME monero-c)
 if (APPLE)
   set_target_properties(monero_c PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "@loader_path")
 elseif (UNIX)
@@ -386,6 +399,25 @@ set(MONERO_C_LINK_LIBS
 
 target_link_libraries(monero_c PRIVATE ${MONERO_C_LINK_LIBS})
 target_link_libraries(monero_c-static PRIVATE ${MONERO_C_LINK_LIBS})
+
+# An iOS app links a static library, and the one above has only the objects of monero-c. The archives that it needs, which are the ones
+# of monero-cpp, monero-project and the dependencies, are listed in a file for packaging/ios/merge-archives.sh, which makes one archive of them
+if (IOS)
+  set(MONERO_C_ARCHIVES "$<TARGET_FILE:monero_c-static>")
+  foreach (library IN LISTS MONERO_C_LINK_LIBS)
+    if (TARGET ${library})
+      get_target_property(monero_c_library_type ${library} TYPE)
+      if (monero_c_library_type STREQUAL "STATIC_LIBRARY")
+        list(APPEND MONERO_C_ARCHIVES "$<TARGET_FILE:${library}>")
+      endif()
+    elseif (library MATCHES "\\.a$")
+      list(APPEND MONERO_C_ARCHIVES "${library}")
+    endif()
+  endforeach()
+  list(REMOVE_DUPLICATES MONERO_C_ARCHIVES)
+  string(REPLACE ";" "\n" MONERO_C_ARCHIVES_CONTENT "${MONERO_C_ARCHIVES}")
+  file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/monero_c_archives.txt CONTENT "${MONERO_C_ARCHIVES_CONTENT}\n")
+endif()
 
 if (WIN32)
   target_link_libraries(monero_c PRIVATE ws2_32 iphlpapi)

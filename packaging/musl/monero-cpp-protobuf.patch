@@ -1,0 +1,13 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 943f30f..2d85645 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -86,4 +86,8 @@ if (NOT APPLE AND NOT ANDROID)
+   include(FindProtobuf)
+   find_package(Protobuf)
++  # CMake 4.0.2 in Alpine 3.22 finds the package, but does not populate the legacy variables that this project uses
++  set(Protobuf_INCLUDE_DIR /usr/include)
++  set(Protobuf_LIBRARY /usr/lib/libprotobuf.so)
++  set(Protobuf_PROTOC_EXECUTABLE /usr/bin/protoc)
+   message(STATUS "Protobuf lib: ${Protobuf_LIBRARY}, inc: ${Protobuf_INCLUDE_DIR}, protoc: ${Protobuf_PROTOC_EXECUTABLE}")
+ endif()

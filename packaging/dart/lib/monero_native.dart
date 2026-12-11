@@ -1,6 +1,6 @@
 /// The native runtime of monero-c.
 ///
-/// This package has no bindings. Its build hook gives the build the library `libmonero_c`, as the code asset [moneroCAssetId], and a
+/// This package has no bindings. Its build hook gives the build the library `libmonero-c`, as the code asset [moneroCAssetId], and a
 /// binding declares its functions with `@Native(assetId: moneroCAssetId)`.
 library;
 
@@ -8,7 +8,7 @@ import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
 
-/// The id of the code asset of libmonero_c, for the `assetId` of `@Native`.
+/// The id of the code asset of libmonero-c, for the `assetId` of `@Native`.
 const String moneroCAssetId = 'package:monero_native/monero_c.dart';
 
 @Native<Int32 Function(Pointer<Uint32>, Pointer<Uint32>, Pointer<Uint32>)>(

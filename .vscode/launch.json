@@ -42,7 +42,7 @@
             "presentation": { "group": "1-c", "order": 3 },
             "type": "cppdbg",
             "request": "attach",
-            "program": "${workspaceFolder}/build-debug/libmonero_c.so",
+            "program": "${workspaceFolder}/build-debug/libmonero-c.so",
             "processId": "${command:pickProcess}",
             "MIMode": "gdb",
             "setupCommands": [

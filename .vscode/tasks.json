@@ -165,7 +165,7 @@
             }
         },
         {
-            // markdownlint on the Markdown files of git, with the version of .github/workflows/markdown.yml
+            // markdownlint on the Markdown files of git, with the version of .github/workflows/checks.yml
             "label": "lint: markdown",
             "type": "shell",
             "command": "./bin/check_markdown.sh",
@@ -180,7 +180,7 @@
             }
         },
         {
-            // actionlint and zizmor, with the versions of .github/workflows/lint-workflows.yml
+            // actionlint and zizmor, with the versions of .github/workflows/checks.yml
             "label": "lint: workflows",
             "type": "shell",
             "command": "./bin/lint_workflows.sh",
@@ -228,7 +228,7 @@
             ]
         },
         {
-            // lychee on the links to the web of the docs, the header and the READMEs, with the version of .github/workflows/links.yml
+            // lychee on the links to the web of the docs, the header and the READMEs, with the version of .github/workflows/checks.yml
             "label": "lint: links",
             "type": "shell",
             // -vv shows where each redirect goes, and a line for each link too: grep leaves out the ones that were excluded, the ones that are
@@ -248,7 +248,7 @@
             }
         },
         {
-            // the versions that are fixed by hand, as .github/workflows/pins.yml checks them every week
+            // the versions that are fixed by hand, as .github/workflows/checks.yml checks them every week
             "label": "lint: pins",
             "type": "shell",
             "command": "./bin/check_pins.py",

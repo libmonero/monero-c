@@ -44,9 +44,12 @@ for entry in "$@"; do
   esac
   [ -s "$library" ] || { echo "no library $library for $abi" >&2; exit 1; }
   mkdir -p "$aar/jni/$abi" "$module/libs/android.$abi"
-  cp "$library" "$aar/jni/$abi/libmonero_c.so"
-  cp "$library" "$module/libs/android.$abi/libmonero_c.so"
-  printf '{"abi":"%s","api":%s,"ndk":%s,"stl":"c++_static","static":false}\n' "$abi" "$api" "$ndk" > "$module/libs/android.$abi/abi.json"
+  cp "$library" "$aar/jni/$abi/libmonero-c.so"
+  cp "$library" "$module/libs/android.$abi/libmonero-c.so"
+  # The library has the C++ library of the NDK inside (c++_static), but its interface is C only, it exports nothing else (tests/c/abi), and what
+  # it returns is released by it (monero_utils_free). Prefab refuses a shared library with a static STL for every app that has an STL, which is every
+  # app by default, unless the metadata says "none": its documentation names this case, an STL that is not exposed in the ABI.
+  printf '{"abi":"%s","api":%s,"ndk":%s,"stl":"none","static":false}\n' "$abi" "$api" "$ndk" > "$module/libs/android.$abi/abi.json"
 done
 
 # the headers, in the layout that monero_c.h includes them in
@@ -56,7 +59,7 @@ while read -r header; do
 done < "$common/headers.txt"
 
 printf '{"schema_version":2,"name":"monero_c","version":"%s","dependencies":[]}\n' "$prefab_version" > "$aar/prefab/prefab.json"
-printf '{"export_libraries":[],"library_name":"libmonero_c"}\n' > "$module/module.json"
+printf '{"export_libraries":[],"library_name":"libmonero-c"}\n' > "$module/module.json"
 
 cat > "$aar/AndroidManifest.xml" <<MANIFEST
 <?xml version="1.0" encoding="utf-8"?>
@@ -93,7 +96,7 @@ rm -f "$out/$artifact-$version.aar"
 (cd "$aar" && find . -type f | sed 's#^\./##' | LC_ALL=C sort | zip -qX "$out/$artifact-$version.aar" -@)
 
 sed -e "s#@ARTIFACT@#$artifact#g" -e "s#@VERSION@#$version#g" -e "s#@PACKAGING@#aar#g" \
-  -e "s#@DESCRIPTION@#The native runtime of monero-c for Android: libmonero_c.so for each ABI, with a Prefab package of the headers. It has no Java code.#" \
+  -e "s#@DESCRIPTION@#The native runtime of monero-c for Android: libmonero-c.so for each ABI, with a Prefab package of the headers. It has no Java code.#" \
   "$common/pom.xml.in" > "$out/$artifact-$version.pom"
 
 echo "$out/$artifact-$version.aar"

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Builds the JAR of the library for the JVM. It has no classes: the libraries of each platform are resources in a folder named as the
-# resource prefix of JNA (linux-x86-64, linux-aarch64, darwin-x86-64, darwin-aarch64, win32-x86-64), with the libusb that the library needs
-# next to it, and the licenses are under META-INF/monero-native/.
+# resource prefix of JNA (linux-x86-64, linux-aarch64, darwin-aarch64, win32-x86-64), with the libusb that the library needs
+# next to it on Linux and Windows, and the licenses are under META-INF/monero-native/.
 #
 # usage: build-jar.sh <version> <output folder> <platform>=<folder with the build of the platform>...
-# The folder has the files that CI stages: libmonero_c.so and libusb-1.0.so.0 on Linux, libmonero_c.dylib and
-# libusb-1.0.0.dylib on macOS, libmonero_c.dll and libusb-1.0.dll on Windows. The DLL is renamed monero_c.dll, as in the NuGet package.
+# The folder has the files that CI stages: libmonero-c.so and libusb-1.0.so.0 on Linux, libmonero-c.dylib on macOS (it links no libusb),
+# libmonero-c.dll and libusb-1.0.dll on Windows. The DLL is renamed monero-c.dll, as in the NuGet package.
 set -euo pipefail
 
 if [ "$#" -lt 3 ]; then
@@ -30,9 +30,9 @@ for entry in "$@"; do
   platform=${entry%%=*}
   folder=${entry#*=}
   case $platform in
-    linux-x86-64 | linux-aarch64) files="libmonero_c.so libusb-1.0.so.0" ;;
-    darwin-x86-64 | darwin-aarch64) files="libmonero_c.dylib libusb-1.0.0.dylib" ;;
-    win32-x86-64) files="libmonero_c.dll:monero_c.dll libusb-1.0.dll" ;;
+    linux-x86-64 | linux-aarch64) files="libmonero-c.so libusb-1.0.so.0" ;;
+    darwin-aarch64) files="libmonero-c.dylib" ;;
+    win32-x86-64) files="libmonero-c.dll:monero-c.dll libusb-1.0.dll" ;;
     *) echo "unknown platform $platform" >&2; exit 1 ;;
   esac
   mkdir -p "$jar/$platform"
@@ -61,7 +61,7 @@ rm -f "$out/$artifact-$version.jar"
 (cd "$jar" && { echo META-INF/MANIFEST.MF; find . -type f ! -path ./META-INF/MANIFEST.MF | sed 's#^\./##' | LC_ALL=C sort; } | zip -qX "$out/$artifact-$version.jar" -@)
 
 sed -e "s#@ARTIFACT@#$artifact#g" -e "s#@VERSION@#$version#g" -e "s#@PACKAGING@#jar#g" \
-  -e "s#@DESCRIPTION@#The native runtime of monero-c for the JVM: libmonero_c and libusb for Linux, macOS and Windows, as resources. It has no classes.#" \
+  -e "s#@DESCRIPTION@#The native runtime of monero-c for the JVM: libmonero-c for Linux, macOS and Windows, with libusb on Linux and Windows, as resources. It has no classes.#" \
   "$common/pom.xml.in" > "$out/$artifact-$version.pom"
 
 echo "$out/$artifact-$version.jar"

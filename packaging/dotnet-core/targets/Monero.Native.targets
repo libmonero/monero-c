@@ -1,0 +1,22 @@
+<Project>
+
+  <!--
+    The libraries of iOS are static archives, not shared libraries like the other platforms: an app of iOS can't load a library by its name
+    from runtimes/<rid>/native/, so .NET for iOS links the archive of the slice that the app is built for into the app, with a NativeReference.
+    The slice is the runtime identifier of the build: ios-arm64 for a device, iossimulator-arm64 and iossimulator-x64 for the simulator of an
+    Apple silicon Mac and of an Intel one. The library has monero-cpp, monero-project and their dependencies inside, and it needs the C++
+    library and iconv of the system.
+
+    The functions are in the app then, so a DllImport("monero-c") has to be resolved to the program itself, as "__Internal" is.
+    NativeLibrary.SetDllImportResolver() does it for the name monero-c, with NativeLibrary.GetMainProgramHandle().
+  -->
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'ios' And ('$(RuntimeIdentifier)' == 'ios-arm64' Or '$(RuntimeIdentifier)' == 'iossimulator-arm64' Or '$(RuntimeIdentifier)' == 'iossimulator-x64')">
+    <NativeReference Include="$(MSBuildThisFileDirectory)../runtimes/$(RuntimeIdentifier)/native/libmonero-c.a">
+      <Kind>Static</Kind>
+      <ForceLoad>true</ForceLoad>
+      <SmartLink>false</SmartLink>
+      <LinkerFlags>-lc++ -liconv</LinkerFlags>
+    </NativeReference>
+  </ItemGroup>
+
+</Project>

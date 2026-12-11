@@ -1,0 +1,24 @@
+name: Install brew formulae
+description: >
+  `brew install` upgrades the formulae that the image has installed and outdated, and the outdated ones that they depend on, which can be
+  openssl@4, xz or cmake built from source (18 minutes in monero-python, where the run was cancelled) when Homebrew has no bottle for them.
+  So it does not upgrade what the image has, and --force-bottle makes a formula without a bottle fail at once instead of being built.
+  A step that uses an action takes no timeout from it: give the step `timeout-minutes: 10`.
+
+inputs:
+  formulae:
+    description: Names of the formulae, separated by spaces
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install the formulae
+      shell: bash
+      env:
+        FORMULAE: ${{ inputs.formulae }}
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_UPGRADE: "1"
+        HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
+      # the names are not quoted on purpose, each one is an argument
+      run: brew install --force-bottle $FORMULAE

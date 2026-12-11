@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the hardening of the macOS library of monero-c. Run it on macOS, which has nm and otool.
 #
-#   check_macho_hardening.sh path/to/libmonero_c.dylib
+#   check_macho_hardening.sh path/to/libmonero-c.dylib
 #
 # Apple clang turns the stack protector on (-fstack-protector-strong), so what is checked is that the library imports the guard and the handler of
 # the canary, and that many functions call the handler. The count is the number of calls to ___stack_chk_fail in the code, a call for each function

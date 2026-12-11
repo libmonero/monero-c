@@ -31,7 +31,7 @@ mkdir -p "$package"
 cp -R "$here/pubspec.yaml" "$here/README.md" "$here/CHANGELOG.md" "$here/hook" "$here/lib" "$here/test" "$package/"
 cp "$root/LICENSE" "$package/"
 
-archives="linux-x86_64.tar.gz linux-arm64.tar.gz mac-x86_64.tar.gz mac-arm64.tar.gz windows.zip android-arm64.tar.gz android-x86_64.tar.gz"
+archives="linux-x86_64.tar.gz linux-arm64.tar.gz mac-arm64.tar.gz windows.zip android-arm64.tar.gz android-x86_64.tar.gz"
 : > "$package/checksums.txt"
 for archive in $archives; do
   name=monero-c-$version-$archive

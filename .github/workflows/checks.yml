@@ -1,0 +1,172 @@
+name: Checks
+
+# The checks of the repository that need no build, in one workflow with a job for each:
+#   markdownlint  the Markdown files of git, with the rules of .markdownlint-cli2.jsonc, which the VS Code extension of markdownlint reads too.
+#                 ./bin/check_markdown.sh runs the same markdownlint-cli2 version
+#   codespell     the files of git: the docs, the comments and the messages of the code and of the tests. A typo fails the run; accepted project
+#                 terms go in cSpell.words in .vscode/settings.json. ./bin/check_spelling.sh runs the same codespell version
+#   actionlint and zizmor
+#                 actionlint reads the workflows (the syntax, the expressions, the shell scripts with shellcheck, the inputs of the actions) and
+#                 zizmor looks for what is unsafe in them: an expression in a script, a permission that is not needed, an action that is not
+#                 pinned. Both fail the run. The configuration of zizmor is .github/zizmor.yml. ./bin/lint_workflows.sh runs the same versions
+#   pinned versions
+#                 the versions of the dependencies that are fixed by hand, which ./bin/check_pins.py reads. A pull request only checks that the
+#                 files have the same version, which needs no server. On Monday a release that nobody looked at fails the run, and its summary
+#                 has the table. The releases that the pins stay behind of are in bin/pins_held.txt
+#   lychee        the links to the web of the docs, the header of the C API and the READMEs, ./bin/check_links.sh, with the configuration in
+#                 lychee.toml. On Monday: a page that moved or went away fails the run, and its summary has the report. A pull request runs it
+#                 only when it changes the configuration or the script
+# The pushes to main and the pull requests run the first three and the pins. The schedule runs the last two.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '23 5 * * 1'    # every Monday
+  workflow_dispatch:
+
+# A new push to a pull request cancels the previous run. Other events get their own
+# group so they are never cancelled or replaced.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  markdownlint:
+    name: markdownlint
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # pinned, a new version can report more; bin/check_markdown.sh reads it from here
+      - name: Check the Markdown files
+        env:
+          MARKDOWNLINT_CLI2_VERSION: 0.24.2
+        run: ./bin/check_markdown.sh
+
+  codespell:
+    name: codespell
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # pinned, a new version can report more; bin/check_spelling.sh reads it from here
+      - name: Check the spelling
+        env:
+          CODESPELL_VERSION: 2.4.3
+        run: ./bin/check_spelling.sh
+
+  lint:
+    name: actionlint and zizmor
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # the release named here, checked against the sha256 that is written here, which is the one in actionlint_1.7.12_checksums.txt of the release
+      - name: Install actionlint
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          curl --retry 5 --retry-delay 5 -fsSLo actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz -C "$RUNNER_TEMP" actionlint
+
+      - name: Run actionlint
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+      # pinned, a new version can report more
+      - name: Install zizmor
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zizmor"
+          "$RUNNER_TEMP/zizmor/bin/pip" install --quiet zizmor==1.32.0
+
+      - name: Run zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --persona pedantic --format github .github || status=1
+          "$RUNNER_TEMP/zizmor/bin/zizmor" --persona pedantic --format plain --no-progress .github || status=1
+          exit "$status"
+
+  pins:
+    name: pinned versions
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check that the files have the same versions
+        if: github.event_name == 'pull_request'
+        run: ./bin/check_pins.py --offline
+
+      # the token of the run, for the API of GitHub, which answers fewer requests without one
+      - name: Check for newer releases
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./bin/check_pins.py
+
+  lychee:
+    name: lychee
+    if: github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      # two commits: the merge commit of a pull request and the tip of main, which it is compared with
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Find out if the configuration of lychee changed
+        id: changed
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- lychee.toml bin/check_links.sh; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # the token of the run, for the links to GitHub, which answers fewer requests without one
+      - name: Check the links
+        if: github.event_name != 'pull_request' || steps.changed.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./bin/check_links.sh

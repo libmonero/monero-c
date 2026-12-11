@@ -1,0 +1,170 @@
+# The builds of the library for the Linux systems that build-linux.yml does not cover: musl, the C library of Alpine Linux (x86-64 and ARM64), and 32-bit
+# ARM with hardware floating point (armhf, ARMv7-A: Debian armhf, Raspberry Pi OS 32-bit, the RID linux-arm of .NET). Called by ci.yml. Each runs a
+# script in a container, as build-linux.yml builds in one of Debian: packaging/musl/build.sh in Alpine, and packaging/armhf/build.sh in Debian 12 on
+# x86-64, with the cross compiler of Debian. The container is kept for the whole job and each step runs one stage of the script in it, so that the
+# steps are the ones of build-linux.yml and the log of each is apart. The dependencies are built from source and linked statically, and libusb is a
+# shared library next to the library. The C unit tests run in the container too, which is musl for the first; the runners of GitHub cannot run 32-bit
+# ARM code (the ARM64 ones have cores with no 32-bit mode), so the second runs them in qemu-user, in its script. The container is started with docker
+# and not as the container of the job, because the JavaScript actions of the runner would have to run in Alpine. These builds are slow, so they are
+# apart from build-linux.yml: the tests and the packages of the glibc builds don't wait for them
+name: Build in containers
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: ${{ matrix.timeout }}
+    # actions: write for the replacement of the ccache, which only main saves
+    permissions:
+      contents: read
+      actions: write # Allows replacing the ccache entry saved by main.
+
+    env:
+      SCRIPT: ${{ matrix.script }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: linux-musl-x86_64
+            os: ubuntu-24.04
+            image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+            script: packaging/musl/build.sh
+            prepare: apk add --no-cache bash > /dev/null
+            timeout: 120
+          - arch: linux-musl-arm64
+            os: ubuntu-24.04-arm
+            image: alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+            script: packaging/musl/build.sh
+            prepare: apk add --no-cache bash > /dev/null
+            timeout: 120
+          - arch: linux-armhf
+            os: ubuntu-24.04
+            image: debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+            script: packaging/armhf/build.sh
+            prepare: "true"
+            timeout: 180
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Restore ccache
+        uses: ./.github/actions/restore-ccache
+        with:
+          key: ccache-${{ matrix.arch }}
+          zero-stats: "false"
+
+      # Boost is the same on every run, and ccache only helps with its compilation. The number of the key is raised when the options of b2 change
+      - name: Restore boost
+        id: boost
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: boost-install
+          key: boost-1.85.0-${{ matrix.arch }}-1
+
+      # the image of Alpine is the one of a multi-arch index, which gives each runner its own. The repository is the volume of the container, which
+      # does nothing until the steps below run the script in it, as root: the script gives the files back to the runner in the step of the end
+      - name: Start the container
+        env:
+          IMAGE: ${{ matrix.image }}
+          PREPARE: ${{ matrix.prepare }}
+        run: |
+          docker run -d --name build --env JOBS=3 --volume "$PWD:/work" --workdir /work "$IMAGE" tail -f /dev/null
+          docker exec build sh -c "$PREPARE"
+
+      - name: Install the system packages
+        run: docker exec build bash "$SCRIPT" packages
+
+      - name: Install OpenSSL 3.5.10 (static)
+        run: docker exec build bash "$SCRIPT" openssl
+
+      - name: Install expat 2.11.0 (static)
+        run: docker exec build bash "$SCRIPT" expat
+
+      - name: Install unbound 1.26.2 (static)
+        run: docker exec build bash "$SCRIPT" unbound
+
+      - name: Install libusb 1.0.27 (shared)
+        run: docker exec build bash "$SCRIPT" libusb
+
+      - name: Install hidapi 0.14.0 (static)
+        run: docker exec build bash "$SCRIPT" hidapi
+
+      # Alpine has no static libsodium and libzmq, and Debian has the armhf ones, which apt installs above
+      - name: Install libsodium 1.0.22 (static)
+        if: startsWith(matrix.arch, 'linux-musl')
+        run: docker exec build bash "$SCRIPT" libsodium
+
+      - name: Install zeromq 4.3.5 (static)
+        if: startsWith(matrix.arch, 'linux-musl')
+        run: docker exec build bash "$SCRIPT" zeromq
+
+      - name: Install boost 1.85.0 (static)
+        run: docker exec build bash "$SCRIPT" boost
+
+      # only main saves, as it does for ccache. The cache is saved here and not at the end, so that a later failure does not lose it
+      - name: Save boost
+        if: ${{ steps.boost.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: boost-install
+          key: boost-1.85.0-${{ matrix.arch }}-1
+
+      - name: Build monero-project (static, Release)
+        run: docker exec build bash "$SCRIPT" monero-project
+
+      - name: Build monero-cpp
+        run: docker exec build bash "$SCRIPT" monero-cpp
+
+      - name: Build the monero-c library
+        run: docker exec build bash "$SCRIPT" monero-c
+
+      - name: Show ccache statistics
+        if: ${{ !cancelled() }}
+        run: docker exec build ccache --show-stats | bin/job_summary.sh "ccache"
+
+      - name: Check the library
+        run: docker exec build bash "$SCRIPT" checks
+
+      # the C unit tests, which need no daemon: in the container for musl, and in qemu-user for armhf
+      - name: Run the unit tests
+        run: docker exec build bash "$SCRIPT" tests
+
+      - name: Stage the build
+        run: docker exec build bash "$SCRIPT" dist
+
+      # the files that the container made are root's, and the runner has to read, upload and delete them, also when the build fails
+      - name: Give the files back to the runner
+        if: ${{ always() }}
+        run: docker exec build chown -R "$(id -u):$(id -g)" /work
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monero-c-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Stop the container
+        if: ${{ always() }}
+        run: docker rm -f build
+
+      # only main saves, so that the caches of the pull requests don't evict the one that every pull request restores. It replaces the entry
+      # of the key instead of adding one per run
+      - name: Save ccache
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+        uses: ./.github/actions/save-ccache
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.arch }}

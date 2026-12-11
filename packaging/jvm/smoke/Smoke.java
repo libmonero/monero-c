@@ -16,7 +16,7 @@ import java.util.zip.ZipFile;
 
 /**
  * Loads monero_c from the JAR of the library and checks its ABI version. It is also the way to load the library: the files of the folder
- * of the platform go to one directory, because libmonero_c finds libusb next to itself.
+ * of the platform go to one directory, because libmonero-c finds libusb next to itself on Linux.
  *
  * Run: java --enable-preview --source 21 --enable-native-access=ALL-UNNAMED Smoke.java <jar> <major.minor.patch>
  * The foreign function API is final from Java 22, and then --enable-preview and --source are not needed.
@@ -28,15 +28,18 @@ public class Smoke {
         String arch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
         boolean arm = arch.equals("aarch64") || arch.equals("arm64");
         if (os.contains("linux")) return arm ? "linux-aarch64" : "linux-x86-64";
-        if (os.contains("mac")) return arm ? "darwin-aarch64" : "darwin-x86-64";
+        if (os.contains("mac")) {
+            if (!arm) throw new IllegalStateException("unsupported system " + os + " " + arch + ": the library for macOS is for Apple silicon only");
+            return "darwin-aarch64";
+        }
         if (os.contains("windows")) return "win32-x86-64";
         throw new IllegalStateException("unsupported system " + os + " " + arch);
     }
 
     static String libraryName() {
         String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-        if (os.contains("windows")) return "monero_c.dll";
-        return os.contains("mac") ? "libmonero_c.dylib" : "libmonero_c.so";
+        if (os.contains("windows")) return "monero-c.dll";
+        return os.contains("mac") ? "libmonero-c.dylib" : "libmonero-c.so";
     }
 
     public static void main(String[] args) throws Throwable {

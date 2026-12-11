@@ -34,7 +34,7 @@
 
   <ItemGroup>
     <None Include="$(RepoRoot)/src/**/*.h;$(RepoRoot)/src/**/*.cpp" Link="src/%(RecursiveDir)%(Filename)%(Extension)" />
-    <None Include="$(RepoRoot)/build/libmonero_c.*;$(RepoRoot)/build/*.dll;$(RepoRoot)/build/*.exe;$(RepoRoot)/build/CMakeCache.txt;$(RepoRoot)/build/Testing/Temporary/LastTest.log;$(RepoRoot)/build/tests/c/**/monero_c_*"
+    <None Include="$(RepoRoot)/build/libmonero-c.*;$(RepoRoot)/build/*.dll;$(RepoRoot)/build/*.exe;$(RepoRoot)/build/CMakeCache.txt;$(RepoRoot)/build/Testing/Temporary/LastTest.log;$(RepoRoot)/build/tests/c/**/monero_c_*"
           Exclude="$(RepoRoot)/build/**/CMakeFiles/**;$(RepoRoot)/build/**/*.cmake;$(RepoRoot)/build/**/*.o;$(RepoRoot)/build/**/*.d"
           Link="build/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>

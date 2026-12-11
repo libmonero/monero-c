@@ -35,6 +35,17 @@ updates:
     commit-message:
       prefix: packaging
 
+  # the Android Gradle plugin, the test libraries and Gradle of the app that checks the Android archive. The NDK is not read here: it is NDK_VERSION
+  # of build-android.yml
+  - package-ecosystem: gradle
+    directory: /packaging/android/smoke
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: packaging
+
   # the packages of the documentation site of docs/mkdocs
   - package-ecosystem: pip
     directory: /docs/mkdocs

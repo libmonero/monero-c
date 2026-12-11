@@ -1,0 +1,64 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 51ff12b5e..ced1905b6 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -673,7 +673,7 @@ ExternalProject_Add(generate_translations_header
+   SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/translations"
+   BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/translations"
+   STAMP_DIR ${LRELEASE_PATH}
+-  CMAKE_ARGS -DLRELEASE_PATH=${LRELEASE_PATH}
++  CMAKE_ARGS -DLRELEASE_PATH=${LRELEASE_PATH} -DCMAKE_C_FLAGS= -DCMAKE_CXX_FLAGS=
+   INSTALL_COMMAND ${CMAKE_COMMAND} -E echo "")
+ include_directories("${CMAKE_CURRENT_BINARY_DIR}/translations")
+ add_subdirectory(external)
+@@ -729,6 +729,9 @@ else()
+   elseif(IOS AND ARCH STREQUAL "arm64")
+     message(STATUS "IOS: Changing arch from arm64 to armv8")
+     set(ARCH_FLAG "-march=armv8")
++  elseif(IOS AND ARCH STREQUAL "x86_64")
++    message(STATUS "IOS: Changing arch from x86_64 to x86-64")
++    set(ARCH_FLAG "-march=x86-64")
+   else()
+     set(ARCH_FLAG "-march=${ARCH}")
+     if(ARCH STREQUAL "native")
+@@ -1081,7 +1084,7 @@ if(STATIC)
+   endif()
+ 
+   set(Boost_USE_STATIC_LIBS ON)
+-  set(Boost_USE_STATIC_RUNTIME ON)
++  set(Boost_USE_STATIC_RUNTIME OFF)
+ endif()
+ 
+ # Find Boost headers
+diff --git a/src/cryptonote_basic/miner.cpp b/src/cryptonote_basic/miner.cpp
+index fd13ff74d..bf2608b1f 100644
+--- a/src/cryptonote_basic/miner.cpp
++++ b/src/cryptonote_basic/miner.cpp
+@@ -47,12 +47,14 @@
+ 
+ #ifdef __APPLE__
+   #include <sys/times.h>
+-  #include <IOKit/IOKitLib.h>
+-  #include <IOKit/ps/IOPSKeys.h>
+-  #include <IOKit/ps/IOPowerSources.h>
++  #include <TargetConditionals.h>
++  #if !TARGET_OS_IPHONE
++    #include <IOKit/IOKitLib.h>
++    #include <IOKit/ps/IOPSKeys.h>
++    #include <IOKit/ps/IOPowerSources.h>
++  #endif
+   #include <mach/mach_host.h>
+   #include <AvailabilityMacros.h>
+-  #include <TargetConditionals.h>
+ #elif defined(__linux__)
+   #include <unistd.h>
+   #include <sys/resource.h>
+@@ -981,7 +983,7 @@ namespace cryptonote
+ 
+     #elif defined(__APPLE__) 
+       
+-      #if TARGET_OS_MAC && (!defined(MAC_OS_X_VERSION_MIN_REQUIRED) || MAC_OS_X_VERSION_MIN_REQUIRED >= MAC_OS_X_VERSION_10_7)
++      #if TARGET_OS_MAC && !TARGET_OS_IPHONE && (!defined(MAC_OS_X_VERSION_MIN_REQUIRED) || MAC_OS_X_VERSION_MIN_REQUIRED >= MAC_OS_X_VERSION_10_7)
+         return boost::logic::tribool(IOPSGetTimeRemainingEstimate() != kIOPSTimeRemainingUnlimited);
+       #else
+         // iOS or OSX <10.7
