@@ -49,7 +49,10 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      # the runner pool of macos-15-intel once had a brew install hang for the whole run: a step timeout
+      # fails it fast instead, and the re-run takes another brew
       - name: Install brew formulae
+        timeout-minutes: 10
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
           # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
