@@ -11,7 +11,7 @@ jobs:
   build:
     name: ${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 120
     # actions: write for the replacement of the ccache, which only main saves
     permissions:
       contents: read
@@ -49,9 +49,19 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
+      # the runner pool of macos-15-intel hangs in its brew install: the formulae that it has no bottles for
+      # on that pool - ccache and expat, since homebrew dropped the intel ones - build from source, which took
+      # the run down with them, and brew upgrades the outdated formulae of the image, which can be one built
+      # from source too. the guards leave the image alone, the source builds of the bottleless get the half
+      # hour they take, and a true hang still fails fast: the re-run takes another brew
       - name: Install brew formulae
+        timeout-minutes: 30
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_UPGRADE: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
+          brew install ccache libsodium zmq libpgm expat libunwind-headers protobuf libevent libnghttp2
           # where OpenSSL is built below. monero-project and monero-cpp take the one of brew unless the prefix is given
           echo "OPENSSL_ROOT_DIR=$GITHUB_WORKSPACE/openssl-install" >> "$GITHUB_ENV"
           # brew has openssl too, for the formulae that depend on it, and links it into its prefix (/opt/homebrew on arm64, /usr/local on intel, where
@@ -120,7 +130,7 @@ jobs:
           make -j3
           make install_sw
 
-      - name: Install unbound 1.26.2 (static)
+      - name: Install unbound 1.26.3 (static)
         run: |
           # ccache wraps the compilers, which the links in the libexec of its formula stand for
           ccache_links="$(brew --prefix ccache)/libexec"
@@ -130,10 +140,10 @@ jobs:
             echo "::warning::ccache has no links in $ccache_links, so this step is not cached"
           fi
           # the unbound of brew is built with openssl@4 and needs symbols that OpenSSL 3 does not have, so build it, as on Linux, with the one above
-          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.2.tar.gz
-          echo "d8ee7aa6bbb3ff1be7d9e57637d0d0ec2f18273a8efff1a0afe2c665858b96f7  unbound-1.26.2.tar.gz" | shasum -a 256 -c
-          tar xzf unbound-1.26.2.tar.gz
-          cd unbound-1.26.2
+          curl --retry 5 --retry-delay 5 --retry-max-time 150 -fsSLO https://www.nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz
+          echo "9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04  unbound-1.26.3.tar.gz" | shasum -a 256 -c
+          tar xzf unbound-1.26.3.tar.gz
+          cd unbound-1.26.3
           # brew's prefix and not /usr/local: monero-cpp and monero-c have no include path for libsodium, and get the one of brew from the
           # include directory of unbound, which was the prefix of brew when unbound came from there
           # no LTO, which configure turns on when CFLAGS is empty: it makes the link of the library slow
