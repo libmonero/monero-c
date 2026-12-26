@@ -137,11 +137,11 @@ jobs:
           make install_sw OPENSSLDIR="$directory"
           echo "OPENSSL_ROOT_DIR=$(cygpath -m "$prefix")" >> "$GITHUB_ENV"
 
-      - name: Install ICU 76.1 (pinned)
+      - name: Install ICU 79.1 (pinned)
         shell: msys2 {0}
         run: bin/install_msys2_pins.sh icu
 
-      - name: Install boost 1.87.0 (pinned)
+      - name: Install boost 1.93.0 (pinned)
         shell: msys2 {0}
         run: |
           bin/install_msys2_pins.sh boost
